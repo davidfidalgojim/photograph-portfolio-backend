@@ -2,9 +2,11 @@ import {
   Column,
   CreateDateColumn,
   Entity,
+  OneToMany,
   PrimaryGeneratedColumn,
   UpdateDateColumn,
 } from 'typeorm';
+import { EventImageEntity } from '../event-images/event_images.entity';
 
 @Entity('events')
 export class EventEntity {
@@ -43,6 +45,9 @@ export class EventEntity {
     length: 255,
   })
   location: string;
+
+  @OneToMany(() => EventImageEntity, (image) => image.event)
+  images: EventImageEntity[];
 
   @CreateDateColumn({
     type: 'timestamp',

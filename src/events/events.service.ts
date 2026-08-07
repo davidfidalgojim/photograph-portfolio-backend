@@ -4,10 +4,11 @@ import { InjectRepository } from '@nestjs/typeorm';
 
 import { Repository } from 'typeorm';
 
+import { EventEntity } from './events.entity';
+
 import { CreateEventDto } from './dto/create-event.dto';
 
 import { UpdateEventDto } from './dto/update-event.dto';
-import { EventEntity } from './events.entity';
 
 @Injectable()
 export class EventsService {
@@ -32,6 +33,82 @@ export class EventsService {
         event_date: 'DESC',
       },
     });
+  }
+
+  async findByMonth(month: string): Promise<EventEntity[]> {
+    const [yearString, monthString] = month.split('-');
+
+    const year = Number(yearString);
+
+    const monthNumber = Number(monthString);
+
+    const startDate = `${year}-${String(monthNumber).padStart(2, '0')}-01`;
+
+    const nextMonth = monthNumber === 12 ? 1 : monthNumber + 1;
+
+    const nextMonthYear = monthNumber === 12 ? year + 1 : year;
+
+    const endDate = `${nextMonthYear}-${String(nextMonth).padStart(2, '0')}-01`;
+
+    return await this.eventsRepository
+      .createQueryBuilder('event')
+      .where('event.event_date >= :startDate', {
+        startDate,
+      })
+      .andWhere('event.event_date < :endDate', {
+        endDate,
+      })
+      .orderBy('event.event_date', 'ASC')
+      .addOrderBy('event.id', 'ASC')
+      .getMany();
+  }
+
+  async findNearest(limit = 3): Promise<EventEntity[]> {
+    const safeLimit = Math.min(Math.max(limit, 1), 10);
+
+    const today = new Date();
+
+    const year = today.getFullYear();
+
+    const month = String(today.getMonth() + 1).padStart(2, '0');
+
+    const day = String(today.getDate()).padStart(2, '0');
+
+    const todayString = `${year}-${month}-${day}`;
+
+    const futureEvents = await this.eventsRepository
+      .createQueryBuilder('event')
+      .where('event.event_date >= :today', {
+        today: todayString,
+      })
+      .orderBy('event.event_date', 'ASC')
+      .take(safeLimit)
+      .getMany();
+
+    const pastEvents = await this.eventsRepository
+      .createQueryBuilder('event')
+      .where('event.event_date < :today', {
+        today: todayString,
+      })
+      .orderBy('event.event_date', 'DESC')
+      .take(safeLimit)
+      .getMany();
+
+    return [...futureEvents, ...pastEvents]
+      .sort((eventA, eventB) => {
+        const distanceA = Math.abs(
+          new Date(eventA.event_date).getTime() -
+            new Date(todayString).getTime(),
+        );
+
+        const distanceB = Math.abs(
+          new Date(eventB.event_date).getTime() -
+            new Date(todayString).getTime(),
+        );
+
+        return distanceA - distanceB;
+      })
+      .slice(0, safeLimit);
   }
 
   async findOne(id: number): Promise<EventEntity> {
