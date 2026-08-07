@@ -1,0 +1,52 @@
+import { Module } from '@nestjs/common';
+import { ConfigModule, ConfigService } from '@nestjs/config';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { ScheduleModule } from '@nestjs/schedule';
+import { AuthModule } from './auth/auth.module';
+import { UserModule } from './user/user.module';
+import { RoleModule } from './role/role.module';
+import { BootstrapService } from './boostrap/bootstrap.service';
+import { AppController } from './app.controller';
+import { CategoriesModule } from './categories/categories.module';
+import { EventsModule } from './events/events.module';
+
+@Module({
+  controllers: [AppController],
+  imports: [
+    ScheduleModule.forRoot(),
+
+    ConfigModule.forRoot({
+      isGlobal: true,
+      envFilePath:
+        process.env.NODE_ENV === 'production' ? '.env.production' : '.env',
+    }),
+
+    TypeOrmModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (configService: ConfigService) => ({
+        type: 'mariadb',
+        host: configService.get<string>('DB_HOST'),
+        port: Number(configService.get<string>('DB_PORT')),
+        username: configService.get<string>('DB_USERNAME'),
+        password: configService.get<string>('DB_PASSWORD'),
+        database: configService.get<string>('DB_NAME'),
+
+        autoLoadEntities: true,
+
+        synchronize: true,
+
+        migrationsRun: false,
+
+        migrations: ['dist/migrations/*.js'],
+      }),
+    }),
+
+    UserModule,
+    RoleModule,
+    AuthModule,
+    CategoriesModule,
+    EventsModule
+  ],
+  providers: [BootstrapService],
+})
+export class AppModule {}

@@ -1,0 +1,76 @@
+services:
+  mariadb:
+    image: mariadb:11
+    container_name: challenger-mariadb
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      MARIADB_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MARIADB_DATABASE: ${MYSQL_DATABASE}
+      MARIADB_USER: ${MYSQL_USER}
+      MARIADB_PASSWORD: ${MYSQL_PASSWORD}
+    volumes:
+      - mariadb_data:/var/lib/mysql
+    networks:
+      - backend_internal
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: challenger-backend
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+      PORT: ${PORT}
+
+      DB_HOST: ${DB_HOST}
+      DB_PORT: ${DB_PORT}
+      DB_USERNAME: ${DB_USERNAME}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_NAME: ${DB_NAME}
+
+      JWT_SECRET: ${JWT_SECRET}
+
+      FRONTEND_URL: ${FRONTEND_URL}
+
+      DOMJUDGE_API_URL: ${DOMJUDGE_API_URL}
+      DOMJUDGE_API_USER: ${DOMJUDGE_API_USER}
+      DOMJUDGE_API_PASSWORD: ${DOMJUDGE_API_PASSWORD}
+
+      MAIL_HOST: ${MAIL_HOST}
+      MAIL_PORT: ${MAIL_PORT}
+      MAIL_USER: ${MAIL_USER}
+      MAIL_PASSWORD: ${MAIL_PASSWORD}
+      MAIL_FROM: ${MAIL_FROM}
+
+      GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID}
+      GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET}
+
+      VIRTUAL_HOST: api.challenger.etsisi.upm.es
+      VIRTUAL_PORT: 3002
+      LETSENCRYPT_HOST: api.challenger.etsisi.upm.es
+      LETSENCRYPT_EMAIL: ${LETSENCRYPT_EMAIL}
+
+    depends_on:
+      - mariadb
+    expose:
+      - "3002"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks:
+      - backend_internal
+      - rproxy
+
+volumes:
+  mariadb_data:
+
+networks:
+  backend_internal:
+    driver: bridge
+
+  rproxy:
+    external: true
