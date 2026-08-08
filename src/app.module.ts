@@ -9,6 +9,9 @@ import { BootstrapService } from './boostrap/bootstrap.service';
 import { AppController } from './app.controller';
 import { CategoriesModule } from './categories/categories.module';
 import { EventsModule } from './events/events.module';
+import { HeroPhotoModule } from './hero-photo/hero-photo.module';
+import { SocialLinksModule } from './social-link/social-links.module';
+import { ContactSettingsModule } from './contact-settings/contact-settings.module';
 
 @Module({
   controllers: [AppController],
@@ -45,7 +48,10 @@ import { EventsModule } from './events/events.module';
     RoleModule,
     AuthModule,
     CategoriesModule,
-    EventsModule
+    EventsModule,
+    HeroPhotoModule,
+    SocialLinksModule,
+    ContactSettingsModule
   ],
   providers: [BootstrapService],
 })

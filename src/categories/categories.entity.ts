@@ -1,9 +1,11 @@
-import { Column, Entity, PrimaryGeneratedColumn } from 'typeorm';
+import { Column, Entity, ManyToMany, PrimaryGeneratedColumn } from 'typeorm';
 
-@Entity({name: 'categories'})
+import { EventEntity } from '../events/events.entity';
 
+@Entity({
+  name: 'categories',
+})
 export class Category {
-
   @PrimaryGeneratedColumn()
   id: number;
 
@@ -24,4 +26,7 @@ export class Category {
     length: 100,
   })
   lucide_icon: string;
+
+  @ManyToMany(() => EventEntity, (event) => event.categories)
+  events: EventEntity[];
 }

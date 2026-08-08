@@ -2,11 +2,18 @@ import {
   Column,
   CreateDateColumn,
   Entity,
+  JoinColumn,
+  JoinTable,
+  ManyToMany,
   OneToMany,
+  OneToOne,
   PrimaryGeneratedColumn,
   UpdateDateColumn,
 } from 'typeorm';
+
 import { EventImageEntity } from '../event-images/event_images.entity';
+
+import { Category } from '../categories/categories.entity';
 
 @Entity('events')
 export class EventEntity {
@@ -46,8 +53,66 @@ export class EventEntity {
   })
   location: string;
 
+  @Column({
+    type: 'boolean',
+    default: true,
+  })
+  is_selected: boolean;
+
+  /*
+   * =========================================================
+   * Images
+   * =========================================================
+   */
+
   @OneToMany(() => EventImageEntity, (image) => image.event)
   images: EventImageEntity[];
+
+  /*
+   * =========================================================
+   * Front page
+   * =========================================================
+   */
+
+  @OneToOne(() => EventImageEntity, {
+    nullable: true,
+    onDelete: 'SET NULL',
+  })
+  @JoinColumn({
+    name: 'front_page_image_id',
+  })
+  front_page: EventImageEntity | null;
+
+  /*
+   * =========================================================
+   * Categories
+   * =========================================================
+   *
+   * Event <-> Category
+   *
+   * La tabla intermedia será:
+   *
+   * event_categories
+   *
+   * event_id
+   * category_id
+   */
+
+  @ManyToMany(() => Category, (category) => category.events)
+  @JoinTable({
+    name: 'event_categories',
+
+    joinColumn: {
+      name: 'event_id',
+      referencedColumnName: 'id',
+    },
+
+    inverseJoinColumn: {
+      name: 'category_id',
+      referencedColumnName: 'id',
+    },
+  })
+  categories: Category[];
 
   @CreateDateColumn({
     type: 'timestamp',

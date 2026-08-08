@@ -1,4 +1,14 @@
-import { IsDateString, IsNotEmpty, IsString, MaxLength } from 'class-validator';
+import {
+  ArrayUnique,
+  IsArray,
+  IsBoolean,
+  IsDateString,
+  IsInt,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  MaxLength,
+} from 'class-validator';
 
 export class CreateEventDto {
   @IsString()
@@ -27,4 +37,16 @@ export class CreateEventDto {
   @IsNotEmpty()
   @MaxLength(255)
   location: string;
+
+  @IsOptional()
+  @IsBoolean()
+  is_selected?: boolean;
+
+  @IsOptional()
+  @IsArray()
+  @ArrayUnique()
+  @IsInt({
+    each: true,
+  })
+  category_ids?: number[];
 }

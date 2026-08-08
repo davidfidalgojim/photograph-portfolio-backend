@@ -22,6 +22,8 @@ import { UpdateEventDto } from './dto/update-event.dto';
 
 import { GetEventsByMonthDto } from './dto/get-events-by-month.dto';
 
+import { GetPublicEventsDto } from './dto/get-public-events.dto';
+
 import { EventEntity } from './events.entity';
 
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -51,6 +53,24 @@ export class EventsController {
     return await this.eventsService.findAll();
   }
 
+  /*
+   * =========================================================
+   * Public gallery
+   * =========================================================
+   *
+   * GET /api/events/gallery
+   *
+   * GET /api/events/gallery?categoryId=3
+   */
+
+  @Get('gallery')
+  async findPublicGallery(
+    @Query()
+    query: GetPublicEventsDto,
+  ): Promise<EventEntity[]> {
+    return await this.eventsService.findPublicGallery(query.categoryId);
+  }
+
   @Get('calendar')
   async findByMonth(
     @Query()
@@ -64,7 +84,38 @@ export class EventsController {
     @Query('limit', new DefaultValuePipe(3), ParseIntPipe)
     limit: number,
   ): Promise<EventEntity[]> {
-    return this.eventsService.findNearest(limit);
+    return await this.eventsService.findNearest(limit);
+  }
+
+  @Get('selected-work')
+  async findSelectedWork(
+    @Query('limit', new DefaultValuePipe(6), ParseIntPipe)
+    limit: number,
+  ): Promise<EventEntity[]> {
+    return await this.eventsService.findSelectedWork(limit);
+  }
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('admin')
+  @Patch(':id/front-page/:imageId')
+  async setFrontPage(
+    @Param('id', ParseIntPipe)
+    id: number,
+
+    @Param('imageId', ParseIntPipe)
+    imageId: number,
+  ): Promise<EventEntity> {
+    return await this.eventsService.setFrontPage(id, imageId);
+  }
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('admin')
+  @Delete(':id/front-page')
+  async removeFrontPage(
+    @Param('id', ParseIntPipe)
+    id: number,
+  ): Promise<EventEntity> {
+    return await this.eventsService.removeFrontPage(id);
   }
 
   @Get(':id')

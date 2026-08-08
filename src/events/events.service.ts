@@ -1,10 +1,16 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 
 import { InjectRepository } from '@nestjs/typeorm';
 
-import { Repository } from 'typeorm';
+import { In, Repository } from 'typeorm';
 
 import { EventEntity } from './events.entity';
+
+import { Category } from '../categories/categories.entity';
 
 import { CreateEventDto } from './dto/create-event.dto';
 
@@ -15,25 +21,150 @@ export class EventsService {
   constructor(
     @InjectRepository(EventEntity)
     private readonly eventsRepository: Repository<EventEntity>,
+
+    @InjectRepository(Category)
+    private readonly categoriesRepository: Repository<Category>,
   ) {}
 
-  async create(createEventDto: CreateEventDto): Promise<EventEntity> {
-    const event = this.eventsRepository.create({
-      ...createEventDto,
+  /*
+   * =========================================================
+   * Resolve categories
+   * =========================================================
+   */
 
-      event_date: new Date(createEventDto.event_date),
+  private async findCategoriesByIds(
+    categoryIds: number[],
+  ): Promise<Category[]> {
+    if (categoryIds.length === 0) {
+      return [];
+    }
+
+    const uniqueIds = [...new Set(categoryIds)];
+
+    const categories = await this.categoriesRepository.find({
+      where: {
+        id: In(uniqueIds),
+      },
     });
 
-    return await this.eventsRepository.save(event);
+    if (categories.length !== uniqueIds.length) {
+      const foundIds = new Set(categories.map((category) => category.id));
+
+      const missingIds = uniqueIds.filter((id) => !foundIds.has(id));
+
+      throw new BadRequestException(
+        `No existen las categorías con ID: ${missingIds.join(', ')}`,
+      );
+    }
+
+    return categories;
   }
+
+  /*
+   * =========================================================
+   * Create
+   * =========================================================
+   */
+
+  async create(createEventDto: CreateEventDto): Promise<EventEntity> {
+    const { category_ids, ...eventData } = createEventDto;
+
+    const categories = await this.findCategoriesByIds(category_ids ?? []);
+
+    const event = this.eventsRepository.create({
+      ...eventData,
+
+      event_date: new Date(createEventDto.event_date),
+
+      categories,
+    });
+
+    const savedEvent = await this.eventsRepository.save(event);
+
+    return await this.findOne(savedEvent.id);
+  }
+
+  /*
+   * =========================================================
+   * Find all - admin
+   * =========================================================
+   */
 
   async findAll(): Promise<EventEntity[]> {
     return await this.eventsRepository.find({
+      relations: {
+        front_page: true,
+
+        categories: true,
+      },
+
       order: {
         event_date: 'DESC',
+
+        id: 'DESC',
       },
     });
   }
+
+  /*
+   * =========================================================
+   * Public gallery
+   * =========================================================
+   *
+   * Esta es la página:
+   *
+   * /events
+   *
+   * SIN categoryId:
+   *
+   * devuelve todos los eventos con portada.
+   *
+   * categoryId:
+   *
+   * devuelve solamente los eventos asociados
+   * a esa categoría.
+   *
+   * is_selected NO interviene aquí.
+   */
+
+  async findPublicGallery(categoryId?: number): Promise<EventEntity[]> {
+    const query = this.eventsRepository
+      .createQueryBuilder('event')
+      .leftJoinAndSelect('event.front_page', 'frontPage')
+      .leftJoinAndSelect('event.categories', 'categories')
+      .where('frontPage.id IS NOT NULL');
+
+    /*
+     * Utilizamos un JOIN adicional
+     * exclusivamente para filtrar.
+     *
+     * De esta forma event.categories
+     * sigue devolviendo TODAS las
+     * categorías del evento.
+     */
+
+    if (categoryId !== undefined) {
+      query.innerJoin(
+        'event.categories',
+        'filterCategory',
+        'filterCategory.id = :categoryId',
+        {
+          categoryId,
+        },
+      );
+    }
+
+    return await query
+      .orderBy('event.event_date', 'DESC')
+      .addOrderBy('event.id', 'DESC')
+      .getMany();
+  }
+
+  /*
+   * =========================================================
+   * Find by month
+   * =========================================================
+   */
 
   async findByMonth(month: string): Promise<EventEntity[]> {
     const [yearString, monthString] = month.split('-');
@@ -63,6 +194,12 @@ export class EventsService {
       .getMany();
   }
 
+  /*
+   * =========================================================
+   * Nearest
+   * =========================================================
+   */
+
   async findNearest(limit = 3): Promise<EventEntity[]> {
     const safeLimit = Math.min(Math.max(limit, 1), 10);
 
@@ -82,6 +219,7 @@ export class EventsService {
         today: todayString,
       })
       .orderBy('event.event_date', 'ASC')
+      .addOrderBy('event.id', 'ASC')
       .take(safeLimit)
       .getMany();
 
@@ -91,6 +229,7 @@ export class EventsService {
         today: todayString,
       })
       .orderBy('event.event_date', 'DESC')
+      .addOrderBy('event.id', 'DESC')
       .take(safeLimit)
       .getMany();
 
@@ -111,10 +250,47 @@ export class EventsService {
       .slice(0, safeLimit);
   }
 
+  /*
+   * =========================================================
+   * Selected Work - landing
+   * =========================================================
+   */
+
+  async findSelectedWork(limit = 6): Promise<EventEntity[]> {
+    const safeLimit = Math.min(Math.max(limit, 1), 12);
+
+    return await this.eventsRepository
+      .createQueryBuilder('event')
+      .leftJoinAndSelect('event.front_page', 'frontPage')
+      .leftJoinAndSelect('event.categories', 'categories')
+      .where('event.is_selected = :isSelected', {
+        isSelected: true,
+      })
+      .andWhere('frontPage.id IS NOT NULL')
+      .orderBy('event.event_date', 'DESC')
+      .addOrderBy('event.id', 'DESC')
+      .take(safeLimit)
+      .getMany();
+  }
+
+  /*
+   * =========================================================
+   * Find one
+   * =========================================================
+   */
+
   async findOne(id: number): Promise<EventEntity> {
     const event = await this.eventsRepository.findOne({
       where: {
         id,
+      },
+
+      relations: {
+        images: true,
+
+        front_page: true,
+
+        categories: true,
       },
     });
 
@@ -125,8 +301,15 @@ export class EventsService {
     return event;
   }
 
+  /*
+   * =========================================================
+   * Update
+   * =========================================================
+   */
+
   async update(
     id: number,
+
     updateEventDto: UpdateEventDto,
   ): Promise<EventEntity> {
     const event = await this.findOne(id);
@@ -155,8 +338,80 @@ export class EventsService {
       event.location = updateEventDto.location;
     }
 
-    return await this.eventsRepository.save(event);
+    if (updateEventDto.is_selected !== undefined) {
+      event.is_selected = updateEventDto.is_selected;
+    }
+
+    /*
+     * Categorías.
+     *
+     * undefined:
+     * no tocamos las categorías.
+     *
+     * []:
+     * eliminamos todas.
+     */
+
+    if (updateEventDto.category_ids !== undefined) {
+      event.categories = await this.findCategoriesByIds(
+        updateEventDto.category_ids,
+      );
+    }
+
+    await this.eventsRepository.save(event);
+
+    return await this.findOne(id);
   }
+
+  /*
+   * =========================================================
+   * Set front page
+   * =========================================================
+   */
+
+  async setFrontPage(
+    eventId: number,
+
+    imageId: number,
+  ): Promise<EventEntity> {
+    const event = await this.findOne(eventId);
+
+    const image = event.images.find((eventImage) => eventImage.id === imageId);
+
+    if (!image) {
+      throw new BadRequestException(
+        `La imagen con ID ${imageId} no pertenece al evento con ID ${eventId}`,
+      );
+    }
+
+    event.front_page = image;
+
+    await this.eventsRepository.save(event);
+
+    return await this.findOne(eventId);
+  }
+
+  /*
+   * =========================================================
+   * Remove front page
+   * =========================================================
+   */
+
+  async removeFrontPage(eventId: number): Promise<EventEntity> {
+    const event = await this.findOne(eventId);
+
+    event.front_page = null;
+
+    await this.eventsRepository.save(event);
+
+    return await this.findOne(eventId);
+  }
+
+  /*
+   * =========================================================
+   * Remove
+   * =========================================================
+   */
 
   async remove(id: number): Promise<void> {
     const event = await this.findOne(id);
