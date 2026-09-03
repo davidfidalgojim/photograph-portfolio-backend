@@ -12,6 +12,7 @@ import { EventsModule } from './events/events.module';
 import { HeroPhotoModule } from './hero-photo/hero-photo.module';
 import { SocialLinksModule } from './social-link/social-links.module';
 import { ContactSettingsModule } from './contact-settings/contact-settings.module';
+import { InitialMigration1788198281282 } from './migrations/1788198281282-initial-migration';
 
 @Module({
   controllers: [AppController],
@@ -36,11 +37,11 @@ import { ContactSettingsModule } from './contact-settings/contact-settings.modul
 
         autoLoadEntities: true,
 
-        synchronize: true,
+        synchronize: false,
 
-        migrationsRun: false,
+        migrationsRun: true,
 
-        migrations: ['dist/migrations/*.js'],
+        migrations: [InitialMigration1788198281282],
       }),
     }),
 
@@ -51,7 +52,7 @@ import { ContactSettingsModule } from './contact-settings/contact-settings.modul
     EventsModule,
     HeroPhotoModule,
     SocialLinksModule,
-    ContactSettingsModule
+    ContactSettingsModule,
   ],
   providers: [BootstrapService],
 })
