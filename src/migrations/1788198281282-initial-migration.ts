@@ -76,15 +76,15 @@ export class InitialMigration1788198281282 implements MigrationInterface {
 
         CONSTRAINT FK_87b8888186ca9769c960e926870
           FOREIGN KEY (user_id)
-          REFERENCES users (id)
-          ON UPDATE CASCADE
-          ON DELETE CASCADE,
+            REFERENCES users (id)
+            ON UPDATE CASCADE
+            ON DELETE CASCADE,
 
         CONSTRAINT FK_b23c65e50a758245a33ee35fda1
           FOREIGN KEY (role_id)
-          REFERENCES roles (id)
-          ON UPDATE CASCADE
-          ON DELETE CASCADE
+            REFERENCES roles (id)
+            ON UPDATE CASCADE
+            ON DELETE CASCADE
       ) ENGINE=InnoDB;
     `);
 
@@ -118,8 +118,8 @@ export class InitialMigration1788198281282 implements MigrationInterface {
 
         CONSTRAINT FK_10f285d038feb767bf7c2da14b3
           FOREIGN KEY (userId)
-          REFERENCES users (id)
-          ON DELETE CASCADE
+            REFERENCES users (id)
+            ON DELETE CASCADE
       ) ENGINE=InnoDB;
     `);
 
@@ -132,19 +132,44 @@ export class InitialMigration1788198281282 implements MigrationInterface {
     await queryRunner.query(`
       CREATE TABLE password_reset_tokens
       (
-        id        varchar(36)                              NOT NULL,
-        tokenHash varchar(255)                             NOT NULL,
-        expiresAt datetime                                 NOT NULL,
-        usedAt    datetime                                 NULL,
-        createdAt datetime(6) DEFAULT CURRENT_TIMESTAMP(6) NOT NULL,
-        userId    varchar(36)                              NULL,
+        id         varchar(36)                              NOT NULL,
+        tokenHash  varchar(255)                             NOT NULL,
+        expiresAt  datetime                                 NOT NULL,
+        usedAt     datetime                                 NULL,
+        createdAt  datetime(6) DEFAULT CURRENT_TIMESTAMP(6) NOT NULL,
+        userId     varchar(36)                              NULL,
 
         PRIMARY KEY (id),
 
         CONSTRAINT FK_d6a19d4b4f6c62dcd29daa497e2
           FOREIGN KEY (userId)
-          REFERENCES users (id)
-          ON DELETE CASCADE
+            REFERENCES users (id)
+            ON DELETE CASCADE
+      ) ENGINE=InnoDB;
+    `);
+
+    /*
+     * =========================================================
+     * REFRESH TOKENS
+     * =========================================================
+     */
+
+    await queryRunner.query(`
+      CREATE TABLE refresh_tokens
+      (
+        id         varchar(36)                              NOT NULL,
+        tokenHash  varchar(255)                             NOT NULL,
+        expiresAt  datetime                                 NOT NULL,
+        revokedAt  datetime    DEFAULT NULL                 NULL,
+        createdAt  datetime(6) DEFAULT CURRENT_TIMESTAMP(6) NOT NULL,
+        userId     varchar(36)                              NULL,
+
+        PRIMARY KEY (id),
+
+        CONSTRAINT FK_refresh_tokens_user
+          FOREIGN KEY (userId)
+            REFERENCES users (id)
+            ON DELETE CASCADE
       ) ENGINE=InnoDB;
     `);
 
@@ -180,11 +205,11 @@ export class InitialMigration1788198281282 implements MigrationInterface {
 
         created_at timestamp(6)
           DEFAULT CURRENT_TIMESTAMP(6)
-          NOT NULL,
+                                NOT NULL,
 
         updated_at timestamp(6)
           DEFAULT CURRENT_TIMESTAMP(6)
-          NOT NULL
+                                NOT NULL
           ON UPDATE CURRENT_TIMESTAMP(6),
 
         PRIMARY KEY (id)
@@ -211,15 +236,15 @@ export class InitialMigration1788198281282 implements MigrationInterface {
 
         sort_order  int
           DEFAULT 0
-          NOT NULL,
+                                  NOT NULL,
 
         created_at timestamp(6)
           DEFAULT CURRENT_TIMESTAMP(6)
-          NOT NULL,
+                                  NOT NULL,
 
         updated_at timestamp(6)
           DEFAULT CURRENT_TIMESTAMP(6)
-          NOT NULL
+                                  NOT NULL
           ON UPDATE CURRENT_TIMESTAMP(6),
 
         PRIMARY KEY (id)
@@ -235,23 +260,23 @@ export class InitialMigration1788198281282 implements MigrationInterface {
     await queryRunner.query(`
       CREATE TABLE hero_photos
       (
-        id         varchar(36)                              NOT NULL,
-        image_url  varchar(500)                             NOT NULL,
-        alt        varchar(255)                             NULL,
+        id          varchar(36)                              NOT NULL,
+        image_url   varchar(500)                             NOT NULL,
+        alt         varchar(255)                             NULL,
 
-        sort_order int
+        sort_order  int
           DEFAULT 0
-          NOT NULL,
+                                                             NOT NULL,
 
-        enabled    tinyint(1)
+        enabled     tinyint(1)
           DEFAULT 1
           NOT NULL,
 
-        created_at datetime(6)
+        created_at  datetime(6)
           DEFAULT CURRENT_TIMESTAMP(6)
           NOT NULL,
 
-        updated_at datetime(6)
+        updated_at  datetime(6)
           DEFAULT CURRENT_TIMESTAMP(6)
           NOT NULL
           ON UPDATE CURRENT_TIMESTAMP(6),
@@ -272,18 +297,18 @@ export class InitialMigration1788198281282 implements MigrationInterface {
     await queryRunner.query(`
       CREATE TABLE events
       (
-        id              int          NOT NULL AUTO_INCREMENT,
+        id                  int          NOT NULL AUTO_INCREMENT,
 
-        title_esp       varchar(255) NOT NULL,
-        title_eng       varchar(255) NOT NULL,
+        title_esp           varchar(255) NOT NULL,
+        title_eng           varchar(255) NOT NULL,
 
-        description_esp text         NOT NULL,
-        description_eng text         NOT NULL,
+        description_esp     text         NOT NULL,
+        description_eng     text         NOT NULL,
 
-        event_date      date         NOT NULL,
-        location        varchar(255) NOT NULL,
+        event_date          date         NOT NULL,
+        location            varchar(255) NOT NULL,
 
-        is_selected     tinyint(1)
+        is_selected         tinyint(1)
           DEFAULT 1
           NOT NULL,
 
@@ -331,7 +356,7 @@ export class InitialMigration1788198281282 implements MigrationInterface {
 
         sort_order int
           DEFAULT 0
-          NOT NULL,
+                                NOT NULL,
 
         alt_esp    varchar(255)
           NULL,
@@ -341,7 +366,7 @@ export class InitialMigration1788198281282 implements MigrationInterface {
 
         created_at timestamp(6)
           DEFAULT CURRENT_TIMESTAMP(6)
-          NOT NULL,
+                                NOT NULL,
 
         event_id int
           NULL,
@@ -356,8 +381,8 @@ export class InitialMigration1788198281282 implements MigrationInterface {
 
         CONSTRAINT FK_3f568b3abb8e48a2321d41db3fa
           FOREIGN KEY (event_id)
-          REFERENCES events (id)
-          ON DELETE CASCADE
+            REFERENCES events (id)
+            ON DELETE CASCADE
       ) ENGINE=InnoDB;
     `);
 
@@ -369,9 +394,9 @@ export class InitialMigration1788198281282 implements MigrationInterface {
     await queryRunner.query(`
       ALTER TABLE events
         ADD CONSTRAINT FK_events_front_page_image
-        FOREIGN KEY (front_page_image_id)
-        REFERENCES event_images (id)
-        ON DELETE SET NULL;
+          FOREIGN KEY (front_page_image_id)
+            REFERENCES event_images (id)
+            ON DELETE SET NULL;
     `);
 
     /*
@@ -390,15 +415,15 @@ export class InitialMigration1788198281282 implements MigrationInterface {
 
         CONSTRAINT FK_event_categories_event
           FOREIGN KEY (event_id)
-          REFERENCES events (id)
-          ON UPDATE CASCADE
-          ON DELETE CASCADE,
+            REFERENCES events (id)
+            ON UPDATE CASCADE
+            ON DELETE CASCADE,
 
         CONSTRAINT FK_event_categories_category
           FOREIGN KEY (category_id)
-          REFERENCES categories (id)
-          ON UPDATE CASCADE
-          ON DELETE CASCADE
+            REFERENCES categories (id)
+            ON UPDATE CASCADE
+            ON DELETE CASCADE
       ) ENGINE=InnoDB;
     `);
 
@@ -427,19 +452,12 @@ export class InitialMigration1788198281282 implements MigrationInterface {
     /*
      * =========================================================
      * EVENTS / EVENT IMAGES
-     *
-     * Hay dependencia circular:
-     *
-     * events.front_page_image_id -> event_images.id
-     * event_images.event_id -> events.id
-     *
-     * Primero quitamos la FK de events.
      * =========================================================
      */
 
     await queryRunner.query(`
       ALTER TABLE events
-        DROP FOREIGN KEY FK_events_front_page_image;
+      DROP FOREIGN KEY FK_events_front_page_image;
     `);
 
     await queryRunner.query(`
@@ -477,6 +495,10 @@ export class InitialMigration1788198281282 implements MigrationInterface {
      * AUTH
      * =========================================================
      */
+
+    await queryRunner.query(`
+      DROP TABLE refresh_tokens;
+    `);
 
     await queryRunner.query(`
       DROP TABLE password_reset_tokens;
