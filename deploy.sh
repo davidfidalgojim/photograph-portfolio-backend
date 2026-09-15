@@ -3,6 +3,8 @@
 set -Eeuo pipefail
 
 BRANCH="${1:-main}"
+
+COMPOSE_FILE="docker-compose.prod.yml"
 SERVICE="backend"
 CONTAINER="javier-api"
 
@@ -11,21 +13,12 @@ echo " Deploy Javier Fidalgo API"
 echo "========================================"
 echo ""
 
-# ---------------------------------------------------------
-# Comprobar que estamos dentro de un repositorio Git
-# ---------------------------------------------------------
-
 if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
     echo "ERROR: No estás dentro de un repositorio Git."
     exit 1
 fi
 
-
-# ---------------------------------------------------------
-# Evitar pisar cambios locales
-# ---------------------------------------------------------
-
-if [[ -n "$(git status --porcelain)" ]]; then
+if ! git diff --quiet || ! git diff --cached --quiet; then
     echo "ERROR: Hay cambios locales sin guardar:"
     echo ""
     git status --short
@@ -33,11 +26,6 @@ if [[ -n "$(git status --porcelain)" ]]; then
     echo "Haz commit/stash antes de desplegar."
     exit 1
 fi
-
-
-# ---------------------------------------------------------
-# Descargar cambios
-# ---------------------------------------------------------
 
 echo "→ Descargando cambios de origin/${BRANCH}..."
 
@@ -48,38 +36,31 @@ git pull --ff-only origin "$BRANCH"
 echo "✓ Código actualizado"
 echo ""
 
-
-# ---------------------------------------------------------
-# Validar Docker Compose
-# ---------------------------------------------------------
-
 echo "→ Validando docker compose..."
 
-docker compose config --quiet
+docker compose \
+    -f "$COMPOSE_FILE" \
+    config --quiet
 
 echo "✓ Docker Compose válido"
 echo ""
 
-
-# ---------------------------------------------------------
-# Construir nueva imagen
-# ---------------------------------------------------------
-
 echo "→ Construyendo backend..."
 
-docker compose build --pull "$SERVICE"
+docker compose \
+    -f "$COMPOSE_FILE" \
+    build \
+    --pull \
+    "$SERVICE"
 
 echo "✓ Backend construido"
 echo ""
 
+echo "→ Recreando backend..."
 
-# ---------------------------------------------------------
-# Recrear backend
-# ---------------------------------------------------------
-
-echo "→ Recreando contenedor..."
-
-docker compose up \
+docker compose \
+    -f "$COMPOSE_FILE" \
+    up \
     -d \
     --no-deps \
     --force-recreate \
@@ -87,11 +68,6 @@ docker compose up \
 
 echo "✓ Contenedor recreado"
 echo ""
-
-
-# ---------------------------------------------------------
-# Comprobar contenedor
-# ---------------------------------------------------------
 
 sleep 3
 
@@ -114,7 +90,7 @@ if docker ps \
     echo "Últimos logs:"
     echo ""
 
-    docker logs --tail 30 "$CONTAINER"
+    docker logs --tail 50 "$CONTAINER"
 
 else
     echo ""
