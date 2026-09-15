@@ -13,6 +13,7 @@ import { HeroPhotoModule } from './hero-photo/hero-photo.module';
 import { SocialLinksModule } from './social-link/social-links.module';
 import { ContactSettingsModule } from './contact-settings/contact-settings.module';
 import { InitialMigration1788198281282 } from './migrations/1788198281282-initial-migration';
+import { ContactModule } from './contact/contact.module';
 
 @Module({
   controllers: [AppController],
@@ -53,6 +54,7 @@ import { InitialMigration1788198281282 } from './migrations/1788198281282-initia
     HeroPhotoModule,
     SocialLinksModule,
     ContactSettingsModule,
+    ContactModule
   ],
   providers: [BootstrapService],
 })
