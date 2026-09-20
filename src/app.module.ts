@@ -14,6 +14,7 @@ import { SocialLinksModule } from './social-link/social-links.module';
 import { ContactSettingsModule } from './contact-settings/contact-settings.module';
 import { InitialMigration1788198281282 } from './migrations/1788198281282-initial-migration';
 import { ContactModule } from './contact/contact.module';
+import { EquipmentModule } from './equipment/equipment.module';
 
 @Module({
   controllers: [AppController],
@@ -54,7 +55,8 @@ import { ContactModule } from './contact/contact.module';
     HeroPhotoModule,
     SocialLinksModule,
     ContactSettingsModule,
-    ContactModule
+    ContactModule,
+    EquipmentModule
   ],
   providers: [BootstrapService],
 })
