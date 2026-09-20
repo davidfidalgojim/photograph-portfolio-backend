@@ -12,8 +12,8 @@ import {
 } from 'typeorm';
 
 import { EventImageEntity } from '../event-images/event_images.entity';
-
 import { Category } from '../categories/categories.entity';
+import { EquipmentEntity } from '../equipment/equipment.entity';
 
 @Entity('events')
 export class EventEntity {
@@ -59,20 +59,8 @@ export class EventEntity {
   })
   is_selected: boolean;
 
-  /*
-   * =========================================================
-   * Images
-   * =========================================================
-   */
-
   @OneToMany(() => EventImageEntity, (image) => image.event)
   images: EventImageEntity[];
-
-  /*
-   * =========================================================
-   * Front page
-   * =========================================================
-   */
 
   @OneToOne(() => EventImageEntity, {
     nullable: true,
@@ -82,21 +70,6 @@ export class EventEntity {
     name: 'front_page_image_id',
   })
   front_page: EventImageEntity | null;
-
-  /*
-   * =========================================================
-   * Categories
-   * =========================================================
-   *
-   * Event <-> Category
-   *
-   * La tabla intermedia será:
-   *
-   * event_categories
-   *
-   * event_id
-   * category_id
-   */
 
   @ManyToMany(() => Category, (category) => category.events)
   @JoinTable({
@@ -113,6 +86,22 @@ export class EventEntity {
     },
   })
   categories: Category[];
+
+  @ManyToMany(() => EquipmentEntity)
+  @JoinTable({
+    name: 'event_equipment',
+
+    joinColumn: {
+      name: 'event_id',
+      referencedColumnName: 'id',
+    },
+
+    inverseJoinColumn: {
+      name: 'equipment_id',
+      referencedColumnName: 'id',
+    },
+  })
+  equipment: EquipmentEntity[];
 
   @CreateDateColumn({
     type: 'timestamp',
