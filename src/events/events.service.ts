@@ -12,6 +12,8 @@ import { EventEntity } from './events.entity';
 
 import { Category } from '../categories/categories.entity';
 
+import { EquipmentEntity } from '../equipment/equipment.entity';
+
 import { CreateEventDto } from './dto/create-event.dto';
 
 import { UpdateEventDto } from './dto/update-event.dto';
@@ -24,6 +26,9 @@ export class EventsService {
 
     @InjectRepository(Category)
     private readonly categoriesRepository: Repository<Category>,
+
+    @InjectRepository(EquipmentEntity)
+    private readonly equipmentRepository: Repository<EquipmentEntity>,
   ) {}
 
   /*
@@ -62,14 +67,56 @@ export class EventsService {
 
   /*
    * =========================================================
+   * Resolve equipment
+   * =========================================================
+   */
+
+  private async findEquipmentByIds(
+    equipmentIds: number[],
+  ): Promise<EquipmentEntity[]> {
+    if (equipmentIds.length === 0) {
+      return [];
+    }
+
+    const uniqueIds = [...new Set(equipmentIds)];
+
+    const equipment = await this.equipmentRepository.find({
+      where: {
+        id: In(uniqueIds),
+      },
+    });
+
+    if (equipment.length !== uniqueIds.length) {
+      const foundIds = new Set(equipment.map((item) => item.id));
+
+      const missingIds = uniqueIds.filter((id) => !foundIds.has(id));
+
+      throw new BadRequestException(
+        `No existen los equipamientos con ID: ${missingIds.join(', ')}`,
+      );
+    }
+
+    return equipment;
+  }
+
+  /*
+   * =========================================================
    * Create
    * =========================================================
    */
 
   async create(createEventDto: CreateEventDto): Promise<EventEntity> {
-    const { category_ids, ...eventData } = createEventDto;
+    const { category_ids, equipment_ids, ...eventData } = createEventDto;
 
-    const categories = await this.findCategoriesByIds(category_ids ?? []);
+    /*
+     * Podemos resolver ambas relaciones
+     * en paralelo.
+     */
+    const [categories, equipment] = await Promise.all([
+      this.findCategoriesByIds(category_ids ?? []),
+
+      this.findEquipmentByIds(equipment_ids ?? []),
+    ]);
 
     const event = this.eventsRepository.create({
       ...eventData,
@@ -77,6 +124,8 @@ export class EventsService {
       event_date: new Date(createEventDto.event_date),
 
       categories,
+
+      equipment,
     });
 
     const savedEvent = await this.eventsRepository.save(event);
@@ -96,6 +145,8 @@ export class EventsService {
         front_page: true,
 
         categories: true,
+
+        equipment: true,
       },
 
       order: {
@@ -291,6 +342,8 @@ export class EventsService {
         front_page: true,
 
         categories: true,
+
+        equipment: true,
       },
     });
 
@@ -343,7 +396,9 @@ export class EventsService {
     }
 
     /*
-     * Categorías.
+     * =========================================================
+     * Categorías
+     * =========================================================
      *
      * undefined:
      * no tocamos las categorías.
@@ -355,6 +410,27 @@ export class EventsService {
     if (updateEventDto.category_ids !== undefined) {
       event.categories = await this.findCategoriesByIds(
         updateEventDto.category_ids,
+      );
+    }
+
+    /*
+     * =========================================================
+     * Equipamiento
+     * =========================================================
+     *
+     * undefined:
+     * no tocamos el equipamiento.
+     *
+     * []:
+     * eliminamos todo el equipamiento.
+     *
+     * [1, 2, 3]&#58;      * reemplazamos las relaciones actuales
+     * por esos equipamientos.
+     */
+
+    if (updateEventDto.equipment_ids !== undefined) {
+      event.equipment = await this.findEquipmentByIds(
+        updateEventDto.equipment_ids,
       );
     }
 

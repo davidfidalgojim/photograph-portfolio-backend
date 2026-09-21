@@ -15,6 +15,7 @@ import { ContactSettingsModule } from './contact-settings/contact-settings.modul
 import { InitialMigration1788198281282 } from './migrations/1788198281282-initial-migration';
 import { ContactModule } from './contact/contact.module';
 import { EquipmentModule } from './equipment/equipment.module';
+import { EquipmentTableCreated1789942602776 } from './migrations/1789942602776-equipment-table-created';
 
 @Module({
   controllers: [AppController],
@@ -43,7 +44,10 @@ import { EquipmentModule } from './equipment/equipment.module';
 
         migrationsRun: true,
 
-        migrations: [InitialMigration1788198281282],
+        migrations: [
+          InitialMigration1788198281282,
+          EquipmentTableCreated1789942602776,
+        ],
       }),
     }),
 
@@ -56,7 +60,7 @@ import { EquipmentModule } from './equipment/equipment.module';
     SocialLinksModule,
     ContactSettingsModule,
     ContactModule,
-    EquipmentModule
+    EquipmentModule,
   ],
   providers: [BootstrapService],
 })

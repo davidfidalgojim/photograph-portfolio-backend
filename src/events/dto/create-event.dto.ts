@@ -49,4 +49,12 @@ export class CreateEventDto {
     each: true,
   })
   category_ids?: number[];
+
+  @IsOptional()
+  @IsArray()
+  @ArrayUnique()
+  @IsInt({
+    each: true,
+  })
+  equipment_ids?: number[];
 }
