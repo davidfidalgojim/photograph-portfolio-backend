@@ -40,9 +40,9 @@ import { EquipmentTableCreated1789942602776 } from './migrations/1789942602776-e
 
         autoLoadEntities: true,
 
-        synchronize: false,
+        synchronize: process.env.NODE_ENV === 'development',
 
-        migrationsRun: true,
+        migrationsRun: !(process.env.NODE_ENV === 'development'),
 
         migrations: [
           InitialMigration1788198281282,

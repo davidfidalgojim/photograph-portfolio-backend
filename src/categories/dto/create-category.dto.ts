@@ -1,18 +1,15 @@
-import { IsNotEmpty, IsString, MaxLength } from 'class-validator';
+import { IsBoolean, IsOptional, IsString, MaxLength } from 'class-validator';
 
 export class CreateCategoryDto {
   @IsString()
-  @IsNotEmpty()
   @MaxLength(100)
   name_esp: string;
 
   @IsString()
-  @IsNotEmpty()
   @MaxLength(100)
   name_eng: string;
 
-  @IsString()
-  @IsNotEmpty()
-  @MaxLength(100)
-  lucide_icon: string;
+  @IsOptional()
+  @IsBoolean()
+  isOnLanding?: boolean;
 }

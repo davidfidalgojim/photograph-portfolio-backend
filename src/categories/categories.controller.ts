@@ -12,11 +12,14 @@ import {
 
 import { Roles } from '../auth/decorators/roles.decorator';
 import { RolesGuard } from '../auth/guards/roles.guard';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 
 import { CategoriesService } from './categories.service';
+
 import { CreateCategoryDto } from './dto/create-category.dto';
 import { UpdateCategoryDto } from './dto/update-category.dto';
-import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+
+import { UpdateCategoryCoverDto } from './dto/update-category-cover.dto';
 
 @Controller('categories')
 export class CategoriesController {
@@ -29,16 +32,14 @@ export class CategoriesController {
     return this.categoriesService.create(createCategoryDto);
   }
 
-  /**
-   *
-   * Este endpoint lo dejo público en este caso, ya que será el endpoint que usará el usuario para poder obtener todos los filtros disponibles en la web del sistema
-   * de imágenes
-   *
-   * **/
-
   @Get()
   findAll() {
     return this.categoriesService.findAll();
+  }
+
+  @Get('landing')
+  findLanding() {
+    return this.categoriesService.findLanding();
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)
@@ -56,6 +57,23 @@ export class CategoriesController {
     @Body() updateCategoryDto: UpdateCategoryDto,
   ) {
     return this.categoriesService.update(id, updateCategoryDto);
+  }
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('admin')
+  @Post(':id/cover/signature')
+  createCoverUploadSignature(@Param('id', ParseIntPipe) id: number) {
+    return this.categoriesService.createCoverUploadSignature(id);
+  }
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('admin')
+  @Patch(':id/cover')
+  updateCover(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() body: UpdateCategoryCoverDto,
+  ) {
+    return this.categoriesService.updateCover(id, body.publicId);
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)

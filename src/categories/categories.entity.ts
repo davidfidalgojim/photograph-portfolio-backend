@@ -22,10 +22,24 @@ export class Category {
   name_eng: string;
 
   @Column({
-    type: 'varchar',
-    length: 100,
+    type: 'boolean',
+    default: false,
   })
-  lucide_icon: string;
+  isOnLanding: boolean;
+
+  @Column({
+    type: 'varchar',
+    length: 1000,
+    nullable: true,
+  })
+  coverImageUrl: string | null;
+
+  @Column({
+    type: 'varchar',
+    length: 500,
+    nullable: true,
+  })
+  coverPublicId: string | null;
 
   @ManyToMany(() => EventEntity, (event) => event.categories)
   events: EventEntity[];
