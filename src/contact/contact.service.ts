@@ -7,6 +7,7 @@ import {saveLocalMail} from '../mail/local-mail';
 import { ConfigService } from '@nestjs/config';
 import * as nodemailer from 'nodemailer';
 import { Transporter } from 'nodemailer';
+import { ContactSettingsService } from '../contact-settings/contact-settings.service';
 
 import { CreateContactDto } from './dto/create-contact.dto';
 
@@ -16,7 +17,10 @@ export class ContactService {
   private readonly transporter: Transporter;
   private readonly localMailbox: boolean;
 
-  constructor(private readonly configService: ConfigService) {
+  constructor(
+    private readonly configService: ConfigService,
+    private readonly contactSettingsService: ContactSettingsService,
+  ) {
     const host = this.configService.get<string>('SMTP_HOST');
     const port = Number(this.configService.get<string>('SMTP_PORT') ?? '465');
     const secure = this.configService.get<string>('SMTP_SECURE') === 'true';
@@ -45,8 +49,10 @@ export class ContactService {
   }
 
   async sendContactEmail(dto: CreateContactDto): Promise<void> {
+    const { email } = await this.contactSettingsService.findSettings();
     const from = this.configService.get<string>('SMTP_FROM') || (this.localMailbox ? 'web@localhost.test' : '');
-    const to = this.configService.get<string>('CONTACT_EMAIL') || (this.localMailbox ? 'contacto@localhost.test' : '');
+    const to = email.trim() || this.configService.get<string>('CONTACT_EMAIL')?.trim()
+      || (this.localMailbox ? 'contacto@localhost.test' : '');
 
     if (!from || !to) {
       throw new InternalServerErrorException(
