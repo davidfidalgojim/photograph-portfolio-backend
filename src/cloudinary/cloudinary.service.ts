@@ -79,10 +79,13 @@ export class CloudinaryService {
   }
 
   async verifyImage(expectedFolder: string, publicId: string) {
+    const target = expectedFolder.startsWith('portfolio/events/')
+      ? 'este reportaje'
+      : 'esta categoría';
 
     if (!publicId.startsWith(`${expectedFolder}/`) || publicId.length > 500) {
       throw new BadRequestException(
-        'La fotografía no pertenece a esta categoría.',
+        `La fotografía no pertenece a ${target}.`,
       );
     }
 
@@ -108,12 +111,16 @@ export class CloudinaryService {
 
     if (
       resource.resource_type !== 'image' ||
-      resource.type !== 'upload' ||
-      resource.folder !== expectedFolder
+      resource.type !== 'upload'
     ) {
       throw new BadRequestException(
-        'La fotografía no es válida para esta categoría.',
+        'El archivo no es una fotografía subida a Cloudinary.',
       );
+    }
+
+    const assetFolder = resource.asset_folder ?? resource.folder;
+    if (assetFolder !== expectedFolder) {
+      throw new BadRequestException(`La fotografía no pertenece a ${target}.`);
     }
 
     const allowedFormats = ['webp', 'jpg', 'jpeg', 'png', 'avif'];
