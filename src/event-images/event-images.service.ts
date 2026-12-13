@@ -3,7 +3,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 
 import { InjectRepository } from '@nestjs/typeorm';
 
-import { Repository } from 'typeorm';
+import { QueryFailedError, Repository } from 'typeorm';
 
 import { CloudinaryService } from '../cloudinary/cloudinary.service';
 
@@ -52,6 +52,9 @@ export class EventImagesService {
     dto: CreateEventImageDto,
   ): Promise<EventImageEntity> {
     const event = await this.findEventOrFail(eventId);
+    const association = { public_id: dto.public_id, event: { id: event.id } };
+    const existing = await this.imagesRepository.findOneBy(association);
+    if (existing) return existing;
 
     const resource = await this.cloudinaryService.verifyImage(`portfolio/events/${eventId}`,dto.public_id);
     const image = this.imagesRepository.create({
@@ -74,7 +77,15 @@ export class EventImagesService {
       event,
     });
 
-    return this.imagesRepository.save(image);
+    try {
+      return await this.imagesRepository.save(image);
+    } catch (error) {
+      if (error instanceof QueryFailedError && error.driverError?.code === 'ER_DUP_ENTRY') {
+        const saved = await this.imagesRepository.findOneBy(association);
+        if (saved) return saved;
+      }
+      throw error;
+    }
   }
 
   async featured() {
