@@ -1,3 +1,4 @@
+import { MAX_IMAGE_UPLOAD_BYTES } from '../image-upload-limits';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
@@ -84,12 +85,7 @@ const heroImageUploadOptions = {
   }),
 
   limits: {
-    /*
-     * Máximo 15 MB.
-     *
-     * Puedes bajarlo después si quieres.
-     */
-    fileSize: 15 * 1024 * 1024,
+    fileSize: MAX_IMAGE_UPLOAD_BYTES,
   },
 
   fileFilter: (_req, file, callback) => {

@@ -1,3 +1,4 @@
+import { MAX_IMAGE_UPLOAD_BYTES } from '../image-upload-limits';
 import {readFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {imageSize} from 'image-size';
@@ -133,7 +134,7 @@ export class CloudinaryService {
 
     if (
       typeof resource.bytes !== 'number' ||
-      resource.bytes > 15 * 1024 * 1024
+      resource.bytes > MAX_IMAGE_UPLOAD_BYTES
     ) {
       throw new BadRequestException(
         'La fotografía supera el tamaño permitido.',

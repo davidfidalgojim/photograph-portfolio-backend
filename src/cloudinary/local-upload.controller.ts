@@ -1,3 +1,4 @@
+import { MAX_IMAGE_UPLOAD_BYTES } from '../image-upload-limits';
 import {BadRequestException, Controller, NotFoundException, Param, ParseIntPipe, Post, UploadedFile, UseGuards, UseInterceptors} from '@nestjs/common';
 import {FileInterceptor} from '@nestjs/platform-express';
 import {randomUUID} from 'node:crypto';
@@ -17,7 +18,7 @@ export class LocalUploadController {
   constructor(private readonly images: CloudinaryService) {}
 
   @Post(':collection/:id')
-  @UseInterceptors(FileInterceptor('file', {limits:{fileSize:15*1024*1024,files:1}}))
+  @UseInterceptors(FileInterceptor('file', {limits:{fileSize:MAX_IMAGE_UPLOAD_BYTES,files:1}}))
   async upload(@Param('collection') collection:string, @Param('id',ParseIntPipe) id:number, @UploadedFile() file:Express.Multer.File) {
     if (!this.images.localUploads || !['categories','events'].includes(collection)) throw new NotFoundException();
     if (!file || !matchesImageType(file.buffer,file.mimetype)) throw new BadRequestException('Formato de imagen incorrecto.');

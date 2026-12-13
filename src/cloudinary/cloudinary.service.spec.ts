@@ -42,4 +42,14 @@ describe('CloudinaryService.verifyImage', () => {
     );
     expect(resource).not.toHaveBeenCalled();
   });
+
+  it('accepts 30 MiB and rejects a file one byte larger', async () => {
+    const bytes = 30 * 1024 * 1024;
+    resource.mockResolvedValueOnce({ ...image, folder, bytes });
+    await expect(service.verifyImage(folder, publicId)).resolves.toMatchObject({ bytes });
+    resource.mockResolvedValueOnce({ ...image, folder, bytes: bytes + 1 });
+    await expect(service.verifyImage(folder, publicId)).rejects.toThrow(
+      'La fotografía supera el tamaño permitido.',
+    );
+  });
 });

@@ -15,6 +15,8 @@ export class EditorialSettingsDto {
   @IsOptional() @IsString() @MaxLength(500) contactIntro?: string;
   @IsOptional() @IsArray() @ArrayMinSize(6) @ArrayMaxSize(6) @IsInt({each:true}) @Min(0,{each:true})
   featuredSlots?: number[];
+  @IsOptional() @IsString() @MaxLength(100) aboutTitle?: string;
+  @IsOptional() @IsString() @MaxLength(150) aboutName?: string;
   @IsOptional() @IsString() @MaxLength(8000) biography?: string;
   @IsOptional() @IsString() @MaxLength(2400) experience?: string;
   @IsOptional() @IsString() @MaxLength(2400) specialties?: string;

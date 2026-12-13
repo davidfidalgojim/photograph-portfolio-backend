@@ -1,4 +1,12 @@
-import { Body, Controller, Get, Patch, UseGuards } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, Patch, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
+import { PickType } from '@nestjs/mapped-types';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { randomUUID } from 'node:crypto';
+import { mkdir, unlink, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { imageSize } from 'image-size';
+import { matchesImageType } from '../hero-photo/image-format';
+import { MAX_IMAGE_UPLOAD_BYTES } from '../image-upload-limits';
 
 import { IsEmail, IsString } from 'class-validator';
 
@@ -26,6 +34,10 @@ class UpdateContactEmailDto {
 
 import { EditorialSettingsDto } from './dto/editorial-settings.dto';
 
+class AboutPortraitDto extends PickType(EditorialSettingsDto, [
+  'aboutTitle', 'aboutName', 'biography', 'experience', 'specialties', 'coverage', 'services',
+] as const) {}
+
 @Controller('contact-settings')
 export class ContactSettingsController {
   constructor(
@@ -38,6 +50,35 @@ export class ContactSettingsController {
   @Patch('editorial')
   updateEditorial(@Body() dto: EditorialSettingsDto) {
     return this.contactSettingsService.updateEditorial(dto);
+  }
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('admin')
+  @Patch('editorial/about-portrait')
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: MAX_IMAGE_UPLOAD_BYTES, files: 1 } }))
+  async updateAboutPortrait(@Body() dto: AboutPortraitDto, @UploadedFile() file: Express.Multer.File) {
+    if (!file || !matchesImageType(file.buffer, file.mimetype)) {
+      throw new BadRequestException('Selecciona una imagen JPG, PNG, WebP o AVIF.');
+    }
+    try {
+      const { width, height } = imageSize(file.buffer);
+      if (!width || !height) throw new Error();
+    } catch {
+      throw new BadRequestException('No se pudo leer la imagen de Sobre mí.');
+    }
+
+    const extension = file.mimetype === 'image/jpeg' ? 'jpg' : file.mimetype.slice(6);
+    const name = `${randomUUID()}.${extension}`;
+    const directory = join(process.cwd(), 'public', 'assets', 'about');
+    const destination = join(directory, name);
+    await mkdir(directory, { recursive: true });
+    await writeFile(destination, file.buffer, { flag: 'wx' });
+    try {
+      return await this.contactSettingsService.updateEditorial({ ...dto, portrait: `/assets/about/${name}` });
+    } catch (error) {
+      await unlink(destination).catch(() => undefined);
+      throw error;
+    }
   }
 
   @Get('public')
