@@ -3,6 +3,7 @@ import {
   InternalServerErrorException,
   Logger,
 } from '@nestjs/common';
+import {saveLocalMail} from '../mail/local-mail';
 import { ConfigService } from '@nestjs/config';
 import * as nodemailer from 'nodemailer';
 import { Transporter } from 'nodemailer';
@@ -13,6 +14,7 @@ import { CreateContactDto } from './dto/create-contact.dto';
 export class ContactService {
   private readonly logger = new Logger(ContactService.name);
   private readonly transporter: Transporter;
+  private readonly localMailbox: boolean;
 
   constructor(private readonly configService: ConfigService) {
     const host = this.configService.get<string>('SMTP_HOST');
@@ -22,6 +24,11 @@ export class ContactService {
     const user = this.configService.get<string>('SMTP_USER');
     const pass = this.configService.get<string>('SMTP_PASSWORD');
 
+    this.localMailbox = this.configService.get('NODE_ENV') !== 'production' && (!host || this.configService.get('MAIL_MODE') === 'local');
+    if (this.localMailbox) {
+      this.transporter = nodemailer.createTransport({streamTransport:true, buffer:true});
+      return;
+    }
     if (!host || !user || !pass) {
       throw new Error('Faltan variables de entorno para configurar SMTP');
     }
@@ -38,8 +45,8 @@ export class ContactService {
   }
 
   async sendContactEmail(dto: CreateContactDto): Promise<void> {
-    const from = this.configService.get<string>('SMTP_FROM');
-    const to = this.configService.get<string>('CONTACT_EMAIL');
+    const from = this.configService.get<string>('SMTP_FROM') || (this.localMailbox ? 'web@localhost.test' : '');
+    const to = this.configService.get<string>('CONTACT_EMAIL') || (this.localMailbox ? 'contacto@localhost.test' : '');
 
     if (!from || !to) {
       throw new InternalServerErrorException(
@@ -48,7 +55,7 @@ export class ContactService {
     }
 
     try {
-      await this.transporter.sendMail({
+      const result = await this.transporter.sendMail({
         from: `"Web Javier Fidalgo" <${from}>`,
 
         to,
@@ -123,6 +130,9 @@ ${dto.message}
           </div>
         `,
       });
+      if (this.localMailbox) {
+        await saveLocalMail('contact',result.message);
+      }
     } catch (error) {
       this.logger.error(
         'Error enviando correo de contacto',

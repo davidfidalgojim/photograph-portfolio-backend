@@ -5,8 +5,8 @@ export class AppController {
   @Get()
   getRoot() {
     return {
-      application: 'Train Sport',
-      service: 'Train Spot API Rest',
+      application: 'Javier Fidalgo Photography',
+      service: 'Portfolio API',
       message: 'Servicio disponible y funcionando correctamente.',
       version: '1.0.0',
       environment: process.env.NODE_ENV ?? 'development',

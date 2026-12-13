@@ -1,10 +1,12 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 
 import { InjectRepository } from '@nestjs/typeorm';
 
 import { Repository } from 'typeorm';
 
 import { ContactSettingsEntity } from './contact-settings.entity';
+
+import { EditorialSettingsDto } from './dto/editorial-settings.dto';
 
 @Injectable()
 export class ContactSettingsService {
@@ -40,15 +42,32 @@ export class ContactSettingsService {
 
     return {
       email: settings.email,
+      editorial: settings.editorial ?? {},
     };
   }
 
 
+  async updateEditorial(dto: EditorialSettingsDto) {
+    await this.findSettings();
+    const changes = Object.fromEntries(
+      Object.entries(dto).filter(([, value]) => value !== undefined),
+    );
+    return this.contactSettingsRepository.manager.transaction(async (manager) => {
+      const repository = manager.getRepository(ContactSettingsEntity);
+      const settings = await repository.findOneOrFail({
+        where: { id: 1 },
+        lock: { mode: 'pessimistic_write' },
+      });
+      const editorial = { ...settings.editorial, ...changes };
+      await repository.update(1, { editorial });
+      return { email: settings.email, editorial };
+    });
+  }
+
   async updateEmail(email: string): Promise<ContactSettingsEntity> {
     const settings = await this.findSettings();
 
-    settings.email = email.trim();
-
-    return await this.contactSettingsRepository.save(settings);
+    await this.contactSettingsRepository.update(settings.id,{email:email.trim()});
+    return this.findSettings();
   }
 }

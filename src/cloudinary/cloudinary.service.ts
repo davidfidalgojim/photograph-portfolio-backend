@@ -1,5 +1,8 @@
+import {readFile} from 'node:fs/promises';
+import {join} from 'node:path';
+import {imageSize} from 'image-size';
 import {
-  BadRequestException,
+  BadRequestException, ServiceUnavailableException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -14,15 +17,11 @@ export class CloudinaryService {
   private readonly apiSecret: string;
 
   constructor(private readonly configService: ConfigService) {
-    this.cloudName = this.configService.getOrThrow<string>(
-      'CLOUDINARY_CLOUD_NAME',
-    );
+    this.cloudName = this.configService.get<string>('CLOUDINARY_CLOUD_NAME') || '';
 
-    this.apiKey = this.configService.getOrThrow<string>('CLOUDINARY_API_KEY');
+    this.apiKey = this.configService.get<string>('CLOUDINARY_API_KEY') || '';
 
-    this.apiSecret = this.configService.getOrThrow<string>(
-      'CLOUDINARY_API_SECRET',
-    );
+    this.apiSecret = this.configService.get<string>('CLOUDINARY_API_SECRET') || '';
 
     cloudinary.config({
       cloud_name: this.cloudName,
@@ -32,34 +31,22 @@ export class CloudinaryService {
     });
   }
 
-  createEventUploadSignature(eventId: number) {
-    const timestamp = Math.floor(Date.now() / 1000);
-
-    const folder = `portfolio/events/${eventId}`;
-
-    const paramsToSign = {
-      timestamp,
-      folder,
-    };
-
-    const signature = cloudinary.utils.api_sign_request(
-      paramsToSign,
-      this.apiSecret,
-    );
-
-    return {
-      cloudName: this.cloudName,
-      apiKey: this.apiKey,
-      timestamp,
-      signature,
-      folder,
-    };
+  get localUploads() {
+    return !this.cloudName && this.configService.get('NODE_ENV') !== 'production';
   }
 
-  createCategoryUploadSignature(categoryId: number) {
-    const timestamp = Math.floor(Date.now() / 1000);
+  createEventUploadSignature(eventId: number) {
+    return this.signature(`portfolio/events/${eventId}`);
+  }
 
-    const folder = `portfolio/categories/${categoryId}`;
+  createCategoryUploadSignature(categoryId:number) {
+    return this.signature(`portfolio/categories/${categoryId}`);
+  }
+
+  private signature(folder:string) {
+    const timestamp=Math.floor(Date.now()/1000);
+    if (this.localUploads) return {local: true, folder};
+    if (!this.apiKey || !this.apiSecret || !this.cloudName) throw new ServiceUnavailableException('Configura Cloudinary para subir fotografías.');
 
     const paramsToSign = {
       timestamp,
@@ -87,12 +74,23 @@ export class CloudinaryService {
     publicId: string;
     imageUrl: string;
   }> {
-    const expectedFolder = `portfolio/categories/${categoryId}`;
+    const resource = await this.verifyImage(`portfolio/categories/${categoryId}`,publicId);
+    return {publicId:resource.public_id,imageUrl:resource.secure_url};
+  }
+
+  async verifyImage(expectedFolder: string, publicId: string) {
 
     if (!publicId.startsWith(`${expectedFolder}/`) || publicId.length > 500) {
       throw new BadRequestException(
         'La fotografía no pertenece a esta categoría.',
       );
+    }
+
+    if (/^portfolio\/(?:events|categories)\/\d+\/local-[0-9a-f-]{36}\.(?:jpg|png|webp|avif)$/.test(publicId)) {
+      const file = await readFile(join(process.cwd(),'public','assets',publicId)).catch(()=>{throw new NotFoundException();});
+      const {width,height,type}=imageSize(file);
+      const base = this.configService.get<string>('PUBLIC_ASSET_ORIGIN') || 'http://localhost:'+ (this.configService.get('PORT') || '3002');
+      return {asset_id:publicId,public_id:publicId,secure_url:base+'/assets/'+publicId,width,height,format:type,bytes:file.length};
     }
 
     let resource: Awaited<ReturnType<typeof cloudinary.api.resource>>;
@@ -144,9 +142,6 @@ export class CloudinaryService {
       throw new BadRequestException('La URL de la fotografía no es válida.');
     }
 
-    return {
-      publicId: resource.public_id,
-      imageUrl: resource.secure_url,
-    };
+    return resource;
   }
 }

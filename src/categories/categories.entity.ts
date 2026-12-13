@@ -41,6 +41,9 @@ export class Category {
   })
   coverPublicId: string | null;
 
+  @Column({default: 0})
+  display_order: number;
+
   @ManyToMany(() => EventEntity, (event) => event.categories)
   events: EventEntity[];
 }

@@ -18,6 +18,10 @@ Permite gestionar el contenido del portfolio, incluyendo eventos fotográficos, 
 * **Node.js**
 * **MariaDB**
 
+## Producción
+
+Consulta [DEPLOY.md](DEPLOY.md) para actualizar Docker, conservar los archivos de `public/` y aplicar las migraciones.
+
 ## 🚀 Instalación
 
 Clona el repositorio:
@@ -54,3 +58,14 @@ npm run dev
 ## 👨‍💻 Autor
 
 Proyecto desarrollado con ❤️ por **David Fidalgo Jiménez**.
+
+## Administrador mediante el seeder
+
+Configura las variables DEFAULT_ADMIN_EMAIL, DEFAULT_ADMIN_USERNAME y DEFAULT_ADMIN_PASSWORD en el .env del backend. Configura también DB_HOST, DB_PORT, DB_NAME, DB_USERNAME, DB_PASSWORD y JWT_SECRET. Aplica las migraciones antes de crear la cuenta.
+
+```powershell
+npm.cmd run migration:run
+npm.cmd run seed:admin
+```
+
+El comando compila el backend y crea una cuenta activa, verificada y con rol admin. Volver a ejecutarlo con el mismo correo y usuario conserva la cuenta. Un conflicto con otra cuenta detiene la operación. Accede a http://localhost:5173/login.

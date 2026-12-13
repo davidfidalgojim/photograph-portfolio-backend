@@ -1,3 +1,4 @@
+import { publicUser } from '../../user/public-user';
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
@@ -25,11 +26,11 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
   async validate(payload: JwtPayload) {
     const user = await this.userService.findById(payload.sub);
 
-    if (!user) {
+    if (!user || !user.isActive) {
       throw new UnauthorizedException();
     }
 
-    const { password, ...safeUser } = user;
+    const safeUser = publicUser(user);
     return safeUser;
   }
 }

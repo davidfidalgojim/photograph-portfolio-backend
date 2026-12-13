@@ -1,3 +1,4 @@
+import { publicUser } from './public-user';
 import {
   BadRequestException,
   Injectable,
@@ -95,7 +96,7 @@ export class UserService {
 
     const savedUser = await this.userRepository.save(user);
 
-    const { password, ...safeUser } = savedUser;
+    const safeUser = publicUser(savedUser);
 
     return {
       message: 'LINKED_ACCOUNT_CORRECTLY',
@@ -239,7 +240,7 @@ export class UserService {
 
     const savedUser = await this.userRepository.save(user);
 
-    const { password, ...safeUser } = savedUser;
+    const safeUser = publicUser(savedUser);
 
     return {
       message: 'Perfil completado correctamente',
@@ -282,7 +283,7 @@ export class UserService {
 
     const savedUser = await this.userRepository.save(user);
 
-    const { password, ...safeUser } = savedUser;
+    const safeUser = publicUser(savedUser);
 
     return {
       message: 'Roles actualizados correctamente',
@@ -389,7 +390,7 @@ export class UserService {
     user.mustChangePassword = true;
     await this.userRepository.save(user);
 
-    const resetUrl = `${process.env.FRONTEND_URL}/reset-password?token=${token}`;
+    const resetUrl = `${process.env.FRONTEND_URL || 'http://localhost:5173'}/reset-password?token=${token}`;
 
     await this.mailService.sendPasswordResetEmail(user.email, resetUrl);
 
@@ -480,7 +481,7 @@ export class UserService {
 
     await this.passwordResetTokenRepository.save(resetToken);
 
-    const resetUrl = `${process.env.FRONTEND_URL}/reset-password?token=${token}`;
+    const resetUrl = `${process.env.FRONTEND_URL || 'http://localhost:5173'}/reset-password?token=${token}`;
 
     await this.mailService.sendUserCreatedByAdminEmail(
       savedUser.email,
@@ -488,7 +489,7 @@ export class UserService {
       savedUser.username,
     );
 
-    const { password, ...safeUser } = savedUser;
+    const safeUser = publicUser(savedUser);
 
     return {
       message:
@@ -593,7 +594,7 @@ export class UserService {
       );
     }
 
-    const { password, ...safeUser } = savedUser;
+    const safeUser = publicUser(savedUser);
 
     return {
       message: 'Perfil actualizado correctamente',
@@ -621,7 +622,7 @@ export class UserService {
 
     const savedUser = await this.userRepository.save(user);
 
-    const { password, ...safeUser } = savedUser;
+    const safeUser = publicUser(savedUser);
 
     return {
       message: 'UPM_ACCOUNT_UNLINKED_CORRECTLY',

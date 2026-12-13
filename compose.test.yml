@@ -1,0 +1,19 @@
+services:
+  database:
+    image: mariadb:11.8
+    environment:
+      MARIADB_RANDOM_ROOT_PASSWORD: "1"
+      MARIADB_DATABASE: ${DB_NAME:?Configura DB_NAME}
+      MARIADB_USER: ${DB_USERNAME:?Configura DB_USERNAME}
+      MARIADB_PASSWORD: ${DB_PASSWORD:?Configura DB_PASSWORD}
+    ports:
+      - "127.0.0.1:3316:3306"
+    volumes:
+      - pruebas:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+volumes:
+  pruebas:

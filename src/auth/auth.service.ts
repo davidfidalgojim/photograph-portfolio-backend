@@ -1,3 +1,4 @@
+import { publicUser } from '../user/public-user';
 import {
   BadRequestException,
   Injectable,
@@ -105,6 +106,7 @@ export class AuthService {
       throw new UnauthorizedException({ code: 'EMAIL_NOT_VERIFIED' });
     }
 
+    if (!user.isActive) throw new UnauthorizedException();
     if (user.mustChangePassword) {
       throw new UnauthorizedException({ code: 'MUST_CHANGE_PASSWORD' });
     }
@@ -144,6 +146,7 @@ export class AuthService {
 
     const user = storedToken.user;
 
+    if (!user.isActive) throw new UnauthorizedException();
     if (user.mustChangePassword) {
       throw new UnauthorizedException({ code: 'MUST_CHANGE_PASSWORD' });
     }
@@ -197,7 +200,7 @@ export class AuthService {
 
     await this.passwordResetTokenRepository.save(resetToken);
 
-    const resetUrl = `${process.env.FRONTEND_URL}/reset-password?token=${token}`;
+    const resetUrl = `${process.env.FRONTEND_URL || 'http://localhost:5173'}/reset-password?token=${token}`;
 
     await this.mailService.sendPasswordResetEmail(user.email, resetUrl);
 
@@ -321,7 +324,7 @@ export class AuthService {
   }
 
   private sanitizeUser(user: User) {
-    const { password, ...safeUser } = user;
+    const safeUser = publicUser(user);
     return safeUser;
   }
 }

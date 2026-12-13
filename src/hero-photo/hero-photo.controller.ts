@@ -1,3 +1,6 @@
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { RolesGuard } from '../auth/guards/roles.guard';
+import { Roles } from '../auth/decorators/roles.decorator';
 import {
   BadRequestException,
   Body,
@@ -9,12 +12,15 @@ import {
   Post,
   UploadedFile,
   UseInterceptors,
+  UseGuards,
 } from '@nestjs/common';
 
 import { FileInterceptor } from '@nestjs/platform-express';
 
 import { diskStorage } from 'multer';
 
+import { readFile, unlink } from 'node:fs/promises';
+import { matchesImageType } from './image-format';
 import { mkdirSync } from 'node:fs';
 
 import { join } from 'node:path';
@@ -119,6 +125,8 @@ export class HeroPhotoController {
    *
    * Devuelve todas las fotos.
    */
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('admin')
   @Get()
   findAll() {
     return this.heroPhotoService.findAll();
@@ -129,6 +137,8 @@ export class HeroPhotoController {
    *
    * reorder va antes que :id
    */
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('admin')
   @Patch('reorder')
   reorder(
     @Body()
@@ -142,6 +152,8 @@ export class HeroPhotoController {
   /**
    * Obtener una.
    */
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('admin')
   @Get(':id')
   findOne(
     @Param('id')
@@ -160,9 +172,11 @@ export class HeroPhotoController {
    * enabled  -> opcional
    * sortOrder -> opcional
    */
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('admin')
   @Post()
   @UseInterceptors(FileInterceptor('image', heroImageUploadOptions))
-  create(
+  async create(
     @UploadedFile()
     file: Express.Multer.File,
 
@@ -173,6 +187,7 @@ export class HeroPhotoController {
       throw new BadRequestException('Image file is required');
     }
 
+    await this.verifyImage(file);
     return this.heroPhotoService.create(file, {
       alt: body.alt ?? null,
 
@@ -198,6 +213,8 @@ export class HeroPhotoController {
    *   "enabled": true
    * }
    */
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('admin')
   @Patch(':id')
   update(
     @Param('id')
@@ -217,9 +234,11 @@ export class HeroPhotoController {
    * Sustituir físicamente la imagen
    * manteniendo el mismo registro.
    */
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('admin')
   @Patch(':id/image')
   @UseInterceptors(FileInterceptor('image', heroImageUploadOptions))
-  replaceImage(
+  async replaceImage(
     @Param('id')
     id: string,
 
@@ -230,12 +249,15 @@ export class HeroPhotoController {
       throw new BadRequestException('Image file is required');
     }
 
+    await this.verifyImage(file);
     return this.heroPhotoService.replaceImage(id, file);
   }
 
   /**
    * Borra registro + archivo físico.
    */
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('admin')
   @Delete(':id')
   async remove(
     @Param('id')
@@ -246,6 +268,13 @@ export class HeroPhotoController {
     return {
       success: true,
     };
+  }
+
+  private async verifyImage(file: Express.Multer.File) {
+    if (!matchesImageType(await readFile(file.path),file.mimetype)) {
+      await unlink(file.path);
+      throw new BadRequestException('El contenido de la imagen no coincide con su formato.');
+    }
   }
 
   private parseBoolean(value: string, field: string): boolean {

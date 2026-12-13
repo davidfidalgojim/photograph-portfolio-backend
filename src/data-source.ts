@@ -1,17 +1,11 @@
-import 'dotenv/config';
+import { config } from 'dotenv';
+import { join } from 'node:path';
 import { DataSource } from 'typeorm';
+import { databaseEnvFiles, databaseOptions } from './database.config';
+
+config({ path: databaseEnvFiles() });
 
 export default new DataSource({
-  type: 'mariadb',
-
-  host: process.env.DB_HOST,
-  port: Number(process.env.DB_PORT ?? 3306),
-  username: process.env.DB_USERNAME,
-  password: process.env.DB_PASSWORD,
-  database: process.env.DB_NAME,
-
-  synchronize: false,
-
-  entities: ['src/**/*.entity.ts'],
-  migrations: ['src/migrations/*.ts'],
+  ...databaseOptions(key => process.env[key]),
+  entities: [join(__dirname, '**', '*.entity.{ts,js}')],
 });

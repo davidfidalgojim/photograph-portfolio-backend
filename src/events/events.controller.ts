@@ -1,6 +1,6 @@
 import {
   Body,
-  Controller,
+  Controller, Header,
   DefaultValuePipe,
   Delete,
   Get,
@@ -31,6 +31,8 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 
 import { Roles } from '../auth/decorators/roles.decorator';
+
+import { ReportsQueryDto } from './dto/reports-query.dto';
 
 @Controller('events')
 export class EventsController {
@@ -70,6 +72,13 @@ export class EventsController {
   ): Promise<EventEntity[]> {
     return await this.eventsService.findPublicGallery(query.categoryId);
   }
+
+  @Get('reports')
+  reports(@Query() params:ReportsQueryDto) {return this.eventsService.reports(params);}
+
+  @Get('sitemap.xml')
+  @Header('Content-Type','application/xml; charset=utf-8')
+  sitemap(){return this.eventsService.sitemap();}
 
   @Get('calendar')
   async findByMonth(
@@ -118,12 +127,24 @@ export class EventsController {
     return await this.eventsService.removeFrontPage(id);
   }
 
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('admin')
+  @Get('admin/photo-count')
+  photoCount() {return this.eventsService.countPhotos();}
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('admin')
+  @Get('admin/:id')
+  adminDetail(@Param('id', ParseIntPipe) id: number) {
+    return this.eventsService.findOne(id);
+  }
+
   @Get(':id')
   async findOne(
     @Param('id', ParseIntPipe)
     id: number,
   ): Promise<EventEntity> {
-    return await this.eventsService.findOne(id);
+    return await this.eventsService.findOne(id, true);
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)

@@ -52,6 +52,10 @@ services:
     environment:
       NODE_ENV: production
       PORT: 3002
+      BIND_HOST: 0.0.0.0
+      API_PREFIX: api
+      RUN_MIGRATIONS: ${RUN_MIGRATIONS:-true}
+      PUBLIC_ASSET_ORIGIN: ${PUBLIC_ASSET_ORIGIN:-https://api.javierfidalgophoto.es}
 
       DB_HOST: mariadb
       DB_PORT: 3306
@@ -60,11 +64,26 @@ services:
       DB_NAME: ${DB_NAME}
 
       JWT_SECRET: ${JWT_SECRET}
-      FRONTEND_URL: ${FRONTEND_URL}
+      FRONTEND_URL: ${FRONTEND_URL:-https://javierfidalgophoto.es}
 
     depends_on:
       mariadb:
         condition: service_healthy
+
+    volumes:
+      - type: bind
+        source: ${BACKEND_PUBLIC_DIR:?Configura BACKEND_PUBLIC_DIR según DEPLOY.md}
+        target: /app/public
+        bind:
+          create_host_path: false
+      - javier_hero_assets:/app/public/assets/hero
+
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3002/api').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
 
     expose:
       - "3002"
@@ -77,6 +96,7 @@ services:
 
 
 volumes:
+  javier_hero_assets:
   javier_mariadb_data:
     name: javier-mariadb-data
 

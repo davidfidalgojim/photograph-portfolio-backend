@@ -1,3 +1,4 @@
+import {saveLocalMail} from './local-mail';
 import { ConfigService } from '@nestjs/config';
 import { Injectable } from '@nestjs/common';
 import * as nodemailer from 'nodemailer';
@@ -12,9 +13,15 @@ import { ChangedProfileField } from '../../interfaces';
 
 @Injectable()
 export class MailService {
+  private localMailbox: boolean;
   private transporter: nodemailer.Transporter;
 
   constructor(private readonly configService: ConfigService) {
+    this.localMailbox=this.configService.get('NODE_ENV')!=='production' && (this.configService.get('MAIL_MODE')==='local' || !this.configService.get('MAIL_HOST'));
+    if(this.localMailbox) {
+      this.transporter=nodemailer.createTransport({streamTransport:true,buffer:true});
+      return;
+    }
     this.transporter = nodemailer.createTransport({
       host: this.configService.get<string>('MAIL_HOST'),
       port: Number(this.configService.get<string>('MAIL_PORT')),
@@ -24,29 +31,34 @@ export class MailService {
         pass: this.configService.get<string>('MAIL_PASSWORD'),
       },
       tls: {
-        rejectUnauthorized: false,
+        rejectUnauthorized: true,
       },
     });
   }
 
+  private async send(message:nodemailer.SendMailOptions) {
+    const result=await this.transporter.sendMail(message);
+    if(this.localMailbox) await saveLocalMail('accounts',result.message);
+  }
+
   async sendVerificationEmail(email: string, token: string) {
-    const frontendUrl = this.configService.getOrThrow<string>('FRONTEND_URL');
+    const frontendUrl = this.configService.get<string>('FRONTEND_URL') || 'http://localhost:5173';
 
     const verificationUrl = `${frontendUrl}/verify-email?token=${token}`;
 
-    await this.transporter.sendMail({
+    await this.send({
       from: this.configService.get<string>('MAIL_FROM'),
       to: email,
-      subject: 'Verifica tu cuenta en Challenger',
+      subject: 'Verifica tu cuenta en Javier Fidalgo Photography',
       html: verificationEmailTemplate(verificationUrl),
     });
   }
 
   async sendPasswordResetEmail(email: string, resetUrl: string) {
-    await this.transporter.sendMail({
+    await this.send({
       from: this.configService.get<string>('MAIL_FROM'),
       to: email,
-      subject: 'Restablece tu contraseña en Challenger',
+      subject: 'Restablece tu contraseña en Javier Fidalgo Photography',
       html: passwordResetEmailTemplate(resetUrl),
     });
   }
@@ -56,10 +68,10 @@ export class MailService {
     resetUrl: string,
     username: string,
   ) {
-    await this.transporter.sendMail({
+    await this.send({
       from: this.configService.get<string>('MAIL_FROM'),
       to: email,
-      subject: 'Tu cuenta de Challenger ha sido creada',
+      subject: 'Tu cuenta del portfolio ha sido creada',
       html: userCreatedByAdminEmailTemplate(resetUrl, username),
     });
   }
@@ -69,12 +81,12 @@ export class MailService {
     username: string,
     isActive: boolean,
   ) {
-    await this.transporter.sendMail({
+    await this.send({
       from: this.configService.get<string>('MAIL_FROM'),
       to: email,
       subject: isActive
-        ? 'Tu cuenta de Challenger ha sido activada'
-        : 'Tu cuenta de Challenger ha sido desactivada',
+        ? 'Tu cuenta del portfolio ha sido activada'
+        : 'Tu cuenta del portfolio ha sido desactivada',
       html: accountStatusChangedTemplate(username, isActive),
     });
   }
@@ -87,14 +99,14 @@ export class MailService {
     isEsp: boolean,
   ) {
     const subject = isEsp
-      ? `Te han invitado al equipo ${teamName} en Challenger`
+      ? `Te han invitado al equipo ${teamName} en Javier Fidalgo Photography`
       : `You have been invited to join ${teamName} on Challenger`;
 
     const html = isEsp
       ? espTeamInvitationTemplate(teamName, invitedByName, invitationUrl)
       : engTeamInvitationTemplate(teamName, invitedByName, invitationUrl);
 
-    await this.transporter.sendMail({
+    await this.send({
       from: this.configService.get<string>('MAIL_FROM'),
       to: email,
       subject,
@@ -112,10 +124,10 @@ export class MailService {
       new Set([email, oldEmail].filter(Boolean)),
     ) as string[];
 
-    await this.transporter.sendMail({
+    await this.send({
       from: this.configService.get<string>('MAIL_FROM'),
       to: recipients,
-      subject: 'Tu perfil de Challenger ha sido actualizado',
+      subject: 'Tu perfil del portfolio ha sido actualizado',
       html: userProfileUpdatedByStaffTemplate(username, changedFields),
     });
   }

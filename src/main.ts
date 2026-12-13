@@ -23,6 +23,9 @@ async function bootstrap() {
    * =========================================================
    */
 
+  const trustedProxies = process.env.ANALYTICS_TRUSTED_PROXIES?.split(',').map(value => value.trim()).filter(Boolean);
+  if (trustedProxies?.length) app.set('trust proxy', trustedProxies);
+
   app.use(
     helmet({
       crossOriginResourcePolicy: {
@@ -59,9 +62,16 @@ async function bootstrap() {
    * =========================================================
    */
 
+  const frontendOrigin = process.env.FRONTEND_URL
+    ? new URL(process.env.FRONTEND_URL).origin
+    : undefined;
   app.enableCors({
-    origin: process.env.FRONTEND_URL ?? 'http://localhost:5173',
-
+    origin: [
+      ...(frontendOrigin ? [frontendOrigin] : []),
+      'http://localhost:5173',
+      'http://localhost:5174',
+      'http://localhost:5175',
+    ],
     credentials: true,
   });
 
@@ -108,8 +118,8 @@ async function bootstrap() {
    */
 
   const swaggerConfig = new DocumentBuilder()
-    .setTitle('Challenger API')
-    .setDescription('Documentación de la API REST del sistema Challenger')
+    .setTitle('Portfolio API')
+    .setDescription('Documentación de la API REST del portfolio fotográfico')
     .setVersion('1.0')
     .addBearerAuth()
     .build();
@@ -119,7 +129,7 @@ async function bootstrap() {
   SwaggerModule.setup('docs', app, swaggerDocument, {
     useGlobalPrefix: true,
 
-    customSiteTitle: 'Challenger API Docs',
+    customSiteTitle: 'Portfolio API Docs',
 
     customCss: `
         .topbar {
@@ -167,7 +177,11 @@ async function bootstrap() {
 
   const port = process.env.PORT ?? 3002;
 
-  await app.listen(port);
+  await app.listen(
+    port,
+    process.env.BIND_HOST ||
+      (process.env.NODE_ENV === 'production' ? '0.0.0.0' : 'localhost'),
+  );
 
   console.log(`Backend running on http://localhost:${port}/${apiPrefix}`);
 
@@ -180,4 +194,5 @@ async function bootstrap() {
 
 bootstrap().catch((err) => {
   console.error(err);
+  process.exit(1);
 });

@@ -24,12 +24,21 @@ class UpdateContactEmailDto {
   email: string;
 }
 
+import { EditorialSettingsDto } from './dto/editorial-settings.dto';
+
 @Controller('contact-settings')
 export class ContactSettingsController {
   constructor(
     private readonly contactSettingsService: ContactSettingsService,
   ) {}
 
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('admin')
+  @Patch('editorial')
+  updateEditorial(@Body() dto: EditorialSettingsDto) {
+    return this.contactSettingsService.updateEditorial(dto);
+  }
 
   @Get('public')
   async findPublic() {

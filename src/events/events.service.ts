@@ -10,6 +10,7 @@ import { In, Repository } from 'typeorm';
 
 import { EventEntity } from './events.entity';
 
+import { EventImageEntity } from '../event-images/event_images.entity';
 import { Category } from '../categories/categories.entity';
 
 import { EquipmentEntity } from '../equipment/equipment.entity';
@@ -17,6 +18,8 @@ import { EquipmentEntity } from '../equipment/equipment.entity';
 import { CreateEventDto } from './dto/create-event.dto';
 
 import { UpdateEventDto } from './dto/update-event.dto';
+
+import { ReportsQueryDto } from './dto/reports-query.dto';
 
 @Injectable()
 export class EventsService {
@@ -120,6 +123,7 @@ export class EventsService {
 
     const event = this.eventsRepository.create({
       ...eventData,
+      published_at: eventData.published_at ? new Date(eventData.published_at) : eventData.is_published === false ? null : new Date(),
 
       event_date: new Date(createEventDto.event_date),
 
@@ -138,6 +142,39 @@ export class EventsService {
    * Find all - admin
    * =========================================================
    */
+
+  async reports(params: ReportsQueryDto) {
+    const query = this.eventsRepository.createQueryBuilder('event')
+      .leftJoinAndSelect('event.front_page','cover')
+      .leftJoinAndSelect('event.categories','categories')
+      .where('event.is_published = true');
+    if (params.category) query.innerJoin('event.categories','filterCategory','filterCategory.id = :category',{category:params.category});
+    if (params.q?.trim()) {
+      query.andWhere(`(event.title_esp LIKE :term OR event.description_esp LIKE :term OR event.location LIKE :term
+        OR EXISTS (SELECT 1 FROM event_categories ec JOIN categories c ON c.id=ec.category_id WHERE ec.event_id=event.id AND c.name_esp LIKE :term)
+        OR EXISTS (SELECT 1 FROM event_images img WHERE img.event_id=event.id AND img.alt_esp LIKE :term))`,
+        {term:'%'+params.q.trim()+'%'});
+    }
+    const direction = params.order === 'asc' ? 'ASC' : 'DESC';
+    const [items,total] = await query.orderBy('event.published_at',direction).addOrderBy('event.id',direction)
+      .skip((params.page-1)*12).take(12).getManyAndCount();
+    return {items,total};
+  }
+
+  async sitemap() {
+    const base=new URL(process.env.FRONTEND_URL || 'http://localhost:5173').origin;
+    const reports=await this.eventsRepository.find({where:{is_published:true},select:{id:true,title_esp:true,slug:true}});
+    const paths=['/','/reportajes','/sobre-mi','/contacto'];
+    for(const event of reports) {
+      const slug=event.slug || event.title_esp.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'') || 'reportaje';
+      paths.push('/reportajes/'+event.id+'/'+encodeURIComponent(slug));
+    }
+    return '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+paths.map(path=>'<url><loc>'+base+path+'</loc></url>').join('')+'</urlset>';
+  }
+
+  async countPhotos() {
+    return {total: await this.eventsRepository.manager.count(EventImageEntity)};
+  }
 
   async findAll(): Promise<EventEntity[]> {
     return await this.eventsRepository.find({
@@ -183,7 +220,7 @@ export class EventsService {
       .createQueryBuilder('event')
       .leftJoinAndSelect('event.front_page', 'frontPage')
       .leftJoinAndSelect('event.categories', 'categories')
-      .where('frontPage.id IS NOT NULL');
+      .where('frontPage.id IS NOT NULL').andWhere('event.is_published = true');
 
     /*
      * Utilizamos un JOIN adicional
@@ -234,7 +271,7 @@ export class EventsService {
 
     return await this.eventsRepository
       .createQueryBuilder('event')
-      .where('event.event_date >= :startDate', {
+      .where('event.is_published = true').andWhere('event.event_date >= :startDate', {
         startDate,
       })
       .andWhere('event.event_date < :endDate', {
@@ -266,7 +303,7 @@ export class EventsService {
 
     const futureEvents = await this.eventsRepository
       .createQueryBuilder('event')
-      .where('event.event_date >= :today', {
+      .where('event.is_published = true').andWhere('event.event_date >= :today', {
         today: todayString,
       })
       .orderBy('event.event_date', 'ASC')
@@ -276,7 +313,7 @@ export class EventsService {
 
     const pastEvents = await this.eventsRepository
       .createQueryBuilder('event')
-      .where('event.event_date < :today', {
+      .where('event.is_published = true').andWhere('event.event_date < :today', {
         today: todayString,
       })
       .orderBy('event.event_date', 'DESC')
@@ -314,7 +351,7 @@ export class EventsService {
       .createQueryBuilder('event')
       .leftJoinAndSelect('event.front_page', 'frontPage')
       .leftJoinAndSelect('event.categories', 'categories')
-      .where('event.is_selected = :isSelected', {
+      .where('event.is_published = true').andWhere('event.is_selected = :isSelected', {
         isSelected: true,
       })
       .andWhere('frontPage.id IS NOT NULL')
@@ -330,11 +367,9 @@ export class EventsService {
    * =========================================================
    */
 
-  async findOne(id: number): Promise<EventEntity> {
+  async findOne(id: number, publicOnly = false): Promise<EventEntity> {
     const event = await this.eventsRepository.findOne({
-      where: {
-        id,
-      },
+      where: { id, ...(publicOnly ? {is_published: true} : {}) },
 
       relations: {
         images: true,
@@ -351,6 +386,7 @@ export class EventsService {
       throw new NotFoundException(`No se ha encontrado el evento con ID ${id}`);
     }
 
+    event.images?.sort((a,b)=>a.sort_order-b.sort_order || a.id-b.id);
     return event;
   }
 
@@ -366,6 +402,15 @@ export class EventsService {
     updateEventDto: UpdateEventDto,
   ): Promise<EventEntity> {
     const event = await this.findOne(id);
+
+    if (updateEventDto.slug !== undefined) event.slug = updateEventDto.slug;
+    if (updateEventDto.introduction !== undefined) event.introduction = updateEventDto.introduction;
+    if (updateEventDto.is_published !== undefined) {
+      if (updateEventDto.is_published && !event.is_published) event.published_at = new Date();
+      event.is_published = updateEventDto.is_published;
+    }
+    if (updateEventDto.published_at !== undefined) event.published_at = new Date(updateEventDto.published_at);
+    if (updateEventDto.featured_order !== undefined) event.featured_order = updateEventDto.featured_order;
 
     if (updateEventDto.title_esp !== undefined) {
       event.title_esp = updateEventDto.title_esp;

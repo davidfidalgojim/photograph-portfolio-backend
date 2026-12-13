@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
@@ -28,8 +28,24 @@ export class CategoriesService {
   async findAll(): Promise<Category[]> {
     return this.categoriesRepository.find({
       order: {
+        display_order: 'ASC',
         id: 'ASC',
       },
+    });
+  }
+
+  async reorder(ids: number[]): Promise<void> {
+    await this.categoriesRepository.manager.transaction(async manager => {
+      const categories = manager.getRepository(Category);
+      const current = await categories.createQueryBuilder('category')
+        .select(['category.id']).orderBy('category.id').setLock('pessimistic_write').getMany();
+      const existing = new Set(current.map(category => category.id));
+      if (ids.length !== existing.size || ids.some(id => !existing.has(id))) {
+        throw new ConflictException('Las categorías han cambiado. Recarga la página para volver a ordenarlas.');
+      }
+      for (const [display_order, id] of ids.entries()) {
+        await categories.update(id, { display_order });
+      }
     });
   }
 
@@ -39,6 +55,7 @@ export class CategoriesService {
         isOnLanding: true,
       },
       order: {
+        display_order: 'ASC',
         id: 'ASC',
       },
     });
@@ -92,3 +109,4 @@ export class CategoriesService {
     await this.categoriesRepository.remove(category);
   }
 }
+

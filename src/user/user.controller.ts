@@ -1,3 +1,4 @@
+import {publicUser} from './public-user';
 import {
   Body,
   Controller,
@@ -18,6 +19,8 @@ import { CompleteUpmProfileDto } from './dtos/complete-upm-profile.dto';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
+
+interface AuthenticatedRequest {user?: {sub?:string; id?:string}}
 
 @Controller('users')
 export class UserController {
@@ -47,7 +50,7 @@ export class UserController {
   @Patch('me/complete-upm-profile')
   @UseGuards(JwtAuthGuard)
   async completeUpmProfile(
-    @Req() req: any,
+    @Req() req: AuthenticatedRequest,
     @Body() dto: CompleteUpmProfileDto,
   ) {
     const userId = req.user?.sub ?? req.user?.id;
@@ -61,7 +64,7 @@ export class UserController {
 
   @Patch('me/profile')
   @UseGuards(JwtAuthGuard)
-  async updateMyProfile(@Req() req: any, @Body() dto: UpdateUserProfileDto) {
+  async updateMyProfile(@Req() req: AuthenticatedRequest, @Body() dto: UpdateUserProfileDto) {
     const userId = req.user?.sub ?? req.user?.id;
 
     if (!userId) {
@@ -89,7 +92,8 @@ export class UserController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('admin')
   async findById(@Param('id') id: string) {
-    return this.userService.findById(id);
+    const user=await this.userService.findById(id);
+    return user ? publicUser(user) : null;
   }
 
   @Patch(':id/roles')

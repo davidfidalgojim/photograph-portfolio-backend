@@ -1,3 +1,4 @@
+import { RequestLimitGuard } from '../contact/request-limit.guard';
 import {
   Body,
   Controller,
@@ -26,6 +27,7 @@ export class AuthController {
     return this.authService.register(dto);
   }
 
+  @UseGuards(RequestLimitGuard)
   @Post('login')
   login(@Body() dto: LoginDto) {
     return this.authService.login(dto);

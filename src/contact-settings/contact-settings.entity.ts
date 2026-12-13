@@ -6,6 +6,8 @@ import {
   UpdateDateColumn,
 } from 'typeorm';
 
+import type { EditorialSettingsDto } from './dto/editorial-settings.dto';
+
 @Entity({
   name: 'contact_settings',
 })
@@ -18,6 +20,9 @@ export class ContactSettingsEntity {
     length: 255,
   })
   email: string;
+
+  @Column({type:"simple-json",nullable:true})
+  editorial: EditorialSettingsDto | null;
 
   @CreateDateColumn({
     type: 'timestamp',

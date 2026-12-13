@@ -6,16 +6,18 @@ import { EventImagesController } from './event-images.controller';
 
 import { EventImagesService } from './event-images.service';
 
-import { CloudinaryService } from '../cloudinary/cloudinary.service';
+import { CloudinaryModule } from '../cloudinary/cloudinary.module';
 import { EventImageEntity } from './event_images.entity';
 import { EventEntity } from '../events/events.entity';
 
+import { PortfolioController } from './portfolio.controller';
+
 @Module({
-  imports: [TypeOrmModule.forFeature([EventEntity, EventImageEntity])],
+  imports: [CloudinaryModule, TypeOrmModule.forFeature([EventEntity, EventImageEntity])],
 
-  controllers: [EventImagesController],
+  controllers: [PortfolioController, EventImagesController],
 
-  providers: [EventImagesService, CloudinaryService],
+  providers: [EventImagesService],
 
   exports: [EventImagesService],
 })

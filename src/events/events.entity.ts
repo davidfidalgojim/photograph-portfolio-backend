@@ -59,6 +59,21 @@ export class EventEntity {
   })
   is_selected: boolean;
 
+  @Column({default: true})
+  is_published: boolean;
+
+  @Column({type: 'datetime', nullable: true})
+  published_at: Date | null;
+
+  @Column({default: 0})
+  featured_order: number;
+
+  @Column({type: 'varchar', length: 180, nullable:true})
+  slug: string | null;
+
+  @Column({type:'text',nullable:true})
+  introduction: string | null;
+
   @OneToMany(() => EventImageEntity, (image) => image.event)
   images: EventImageEntity[];
 

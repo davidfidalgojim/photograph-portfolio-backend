@@ -10,6 +10,9 @@ import { EventEntity } from '../events/events.entity';
 
 @Entity('event_images')
 export class EventImageEntity {
+  @Column({type:'int',nullable:true})
+  featured_order: number | null;
+
   @PrimaryGeneratedColumn()
   id: number;
 

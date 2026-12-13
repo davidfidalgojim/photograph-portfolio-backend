@@ -5,6 +5,7 @@ export class ResetPasswordDto {
   token: string;
 
   @IsString()
+  @MinLength(6)
   password: string;
 
   @IsString()

@@ -1,5 +1,7 @@
 import {
   Body,
+  Patch,
+  Delete,
   Controller,
   Get,
   Param,
@@ -19,6 +21,8 @@ import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { EventImageEntity } from './event_images.entity';
 
+import { EditImageDto } from './dto/edit-image.dto';
+
 @Controller('events/:eventId/images')
 export class EventImagesController {
   constructor(private readonly eventImagesService: EventImagesService) {}
@@ -29,6 +33,27 @@ export class EventImagesController {
    * La página /event/:id puede
    * pedir las imágenes.
    */
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('admin')
+  @Get('admin')
+  adminImages(@Param('eventId', ParseIntPipe) id: number) {
+    return this.eventImagesService.findByEvent(id, false);
+  }
+
+  @Patch(':id')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('admin')
+  edit(@Param('eventId',ParseIntPipe) event: number,@Param('id',ParseIntPipe) id: number,@Body() dto: EditImageDto) {
+    return this.eventImagesService.edit(event,id,dto);
+  }
+
+  @Delete(':id')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('admin')
+  detach(@Param('eventId',ParseIntPipe) event: number,@Param('id',ParseIntPipe) id: number) {
+    return this.eventImagesService.detach(event,id);
+  }
+
   @Get()
   async findByEvent(
     @Param('eventId', ParseIntPipe)

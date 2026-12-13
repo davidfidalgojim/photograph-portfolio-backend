@@ -1,3 +1,4 @@
+import { ArrayUnique, IsArray, IsInt, Min } from 'class-validator';
 import {
   Body,
   Controller,
@@ -20,6 +21,11 @@ import { CreateCategoryDto } from './dto/create-category.dto';
 import { UpdateCategoryDto } from './dto/update-category.dto';
 
 import { UpdateCategoryCoverDto } from './dto/update-category-cover.dto';
+
+class CategoryOrderDto {
+  @IsArray() @ArrayUnique() @IsInt({ each: true }) @Min(1, { each: true })
+  ids: number[];
+}
 
 @Controller('categories')
 export class CategoriesController {
@@ -47,6 +53,13 @@ export class CategoriesController {
   @Get(':id')
   findOne(@Param('id', ParseIntPipe) id: number) {
     return this.categoriesService.findOne(id);
+  }
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('admin')
+  @Patch('order')
+  reorder(@Body() order: CategoryOrderDto) {
+    return this.categoriesService.reorder(order.ids);
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)
