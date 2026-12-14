@@ -16,6 +16,7 @@ import { CreateEventDto } from './dto/create-event.dto';
 import { UpdateEventDto } from './dto/update-event.dto';
 
 import { ReportsQueryDto } from './dto/reports-query.dto';
+import { buildSitemap } from './seo-sitemap';
 
 @Injectable()
 export class EventsService {
@@ -137,30 +138,22 @@ export class EventsService {
     return { items, total };
   }
 
-  async sitemap() {
-    const base = new URL(process.env.FRONTEND_URL || 'http://localhost:5173').origin;
+  async sitemap(images = false) {
     const reports = await this.eventsRepository.find({
       where: { is_published: true },
-      select: { id: true, title_esp: true, slug: true },
+      select: {
+        id: true,
+        title_esp: true,
+        slug: true,
+        updated_at: true,
+        categories: { id: true },
+        images: { id: true, secure_url: true },
+        front_page: { id: true, secure_url: true },
+      },
+      relations: images ? { images: true, front_page: true } : { categories: true },
+      order: { id: 'ASC' },
     });
-    const paths = ['/', '/reportajes', '/sobre-mi', '/contacto'];
-    for (const event of reports) {
-      const slug =
-        event.slug ||
-        event.title_esp
-          .normalize('NFD')
-          .replace(/[\u0300-\u036f]/g, '')
-          .toLowerCase()
-          .replace(/[^a-z0-9]+/g, '-')
-          .replace(/^-|-$/g, '') ||
-        'reportaje';
-      paths.push('/reportajes/' + event.id + '/' + encodeURIComponent(slug));
-    }
-    return (
-      '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
-      paths.map((path) => '<url><loc>' + base + path + '</loc></url>').join('') +
-      '</urlset>'
-    );
+    return buildSitemap(process.env.FRONTEND_URL || 'http://localhost:5173', reports, images);
   }
 
   async countPhotos() {
