@@ -75,6 +75,12 @@ export class EventsController {
     return this.eventsService.sitemap();
   }
 
+  @Get('sitemap-images.xml')
+  @Header('Content-Type', 'application/xml; charset=utf-8')
+  imageSitemap() {
+    return this.eventsService.sitemap(true);
+  }
+
   @Get('calendar')
   async findByMonth(
     @Query()
