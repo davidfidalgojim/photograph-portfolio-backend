@@ -11,7 +11,6 @@ import { Role } from '../role/role.entity';
 
 @Entity('users')
 export class User {
-
   @PrimaryGeneratedColumn('uuid')
   id: string;
 

@@ -6,6 +6,6 @@ import { databaseEnvFiles, databaseOptions } from './database.config';
 config({ path: databaseEnvFiles() });
 
 export default new DataSource({
-  ...databaseOptions(key => process.env[key]),
+  ...databaseOptions((key) => process.env[key]),
   entities: [join(__dirname, '**', '*.entity.{ts,js}')],
 });

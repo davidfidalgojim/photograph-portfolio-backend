@@ -37,14 +37,6 @@ export class SocialLinksService {
     private readonly socialLinksRepository: Repository<SocialLinkEntity>,
   ) {}
 
-  /*
-   * =========================================================
-   * Public
-   * =========================================================
-   *
-   * Solo redes activas.
-   */
-
   async findPublic(): Promise<SocialLinkEntity[]> {
     return await this.socialLinksRepository.find({
       where: {
@@ -59,14 +51,6 @@ export class SocialLinksService {
     });
   }
 
-  /*
-   * =========================================================
-   * Find all - admin
-   * =========================================================
-   *
-   * Incluye activas e inactivas.
-   */
-
   async findAll(): Promise<SocialLinkEntity[]> {
     return await this.socialLinksRepository.find({
       order: {
@@ -77,12 +61,6 @@ export class SocialLinksService {
     });
   }
 
-  /*
-   * =========================================================
-   * Find one
-   * =========================================================
-   */
-
   async findOne(id: number): Promise<SocialLinkEntity> {
     const socialLink = await this.socialLinksRepository.findOne({
       where: {
@@ -91,19 +69,11 @@ export class SocialLinksService {
     });
 
     if (!socialLink) {
-      throw new NotFoundException(
-        `No se ha encontrado la red social con ID ${id}`,
-      );
+      throw new NotFoundException(`No se ha encontrado la red social con ID ${id}`);
     }
 
     return socialLink;
   }
-
-  /*
-   * =========================================================
-   * Create
-   * =========================================================
-   */
 
   async create(data: CreateSocialLinkData): Promise<SocialLinkEntity> {
     const socialLink = this.socialLinksRepository.create({
@@ -120,12 +90,6 @@ export class SocialLinksService {
 
     return await this.socialLinksRepository.save(socialLink);
   }
-
-  /*
-   * =========================================================
-   * Update
-   * =========================================================
-   */
 
   async update(
     id: number,
@@ -156,12 +120,6 @@ export class SocialLinksService {
 
     return await this.socialLinksRepository.save(socialLink);
   }
-
-  /*
-   * =========================================================
-   * Remove
-   * =========================================================
-   */
 
   async remove(id: number): Promise<void> {
     const socialLink = await this.findOne(id);

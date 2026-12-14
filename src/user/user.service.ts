@@ -1,9 +1,5 @@
 import { publicUser } from './public-user';
-import {
-  BadRequestException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { IsNull, Repository } from 'typeorm';
 import { User } from './user.entity';
@@ -11,7 +7,7 @@ import { createHash, randomBytes } from 'crypto';
 import { PasswordResetToken } from '../auth/password_reset_token/password-reset-token.entity';
 import { MailService } from '../mail/mailer.service';
 import { CreateUserByStaffDto } from './dtos/create-user-by-staff.dto';
-import {RoleService} from '../role/role.service'
+import { RoleService } from '../role/role.service';
 import * as bcrypt from 'bcrypt';
 import { UpdateUserProfileDto } from './dtos/update-user-profile.dto';
 import { CompleteUpmProfileDto } from './dtos/complete-upm-profile.dto';
@@ -156,9 +152,7 @@ export class UserService {
     const hashedPassword = await bcrypt.hash(randomPassword, 12);
 
     const baseUsername =
-      data.preferredUsername?.trim() ||
-      upmEmail.split('@')[0] ||
-      `upm_${Date.now()}`;
+      data.preferredUsername?.trim() || upmEmail.split('@')[0] || `upm_${Date.now()}`;
 
     const username = await this.generateAvailableUsername(baseUsername);
 
@@ -413,11 +407,7 @@ export class UserService {
 
     await this.userRepository.save(user);
 
-    await this.mailService.sendAccountStatusChangedEmail(
-      user.email,
-      user.username,
-      user.isActive,
-    );
+    await this.mailService.sendAccountStatusChangedEmail(user.email, user.username, user.isActive);
 
     return {
       message: user.isActive
@@ -443,9 +433,7 @@ export class UserService {
       throw new BadRequestException({ code: 'EMAIL_ALREADY_REGISTERED' });
     }
 
-    const role = await this.roleService.findOrCreate(
-      dto.roleName ?? 'participant',
-    );
+    const role = await this.roleService.findOrCreate(dto.roleName ?? 'participant');
 
     const randomPassword = randomBytes(32).toString('hex');
     const hashedPassword = await bcrypt.hash(randomPassword, 12);
@@ -498,11 +486,7 @@ export class UserService {
     };
   }
 
-  async updateProfile(
-    id: string,
-    dto: UpdateUserProfileDto,
-    isStaffChange: boolean,
-  ) {
+  async updateProfile(id: string, dto: UpdateUserProfileDto, isStaffChange: boolean) {
     const user = await this.userRepository.findOne({
       where: { id },
       relations: ['roles'],
@@ -630,9 +614,7 @@ export class UserService {
     };
   }
 
-  private async generateAvailableUsername(
-    baseUsername: string,
-  ): Promise<string> {
+  private async generateAvailableUsername(baseUsername: string): Promise<string> {
     const cleanBase = baseUsername
       .toLowerCase()
       .replace(/[^a-z0-9._-]/g, '')

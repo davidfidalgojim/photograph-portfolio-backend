@@ -1,4 +1,13 @@
-import { BadRequestException, Body, Controller, Get, Patch, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Get,
+  Patch,
+  UploadedFile,
+  UseGuards,
+  UseInterceptors,
+} from '@nestjs/common';
 import { PickType } from '@nestjs/mapped-types';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { randomUUID } from 'node:crypto';
@@ -20,12 +29,6 @@ import { RolesGuard } from '../auth/guards/roles.guard';
 
 import { Roles } from '../auth/decorators/roles.decorator';
 
-/*
- * =========================================================
- * DTO
- * =========================================================
- */
-
 class UpdateContactEmailDto {
   @IsString()
   @IsEmail()
@@ -35,15 +38,18 @@ class UpdateContactEmailDto {
 import { EditorialSettingsDto } from './dto/editorial-settings.dto';
 
 class AboutPortraitDto extends PickType(EditorialSettingsDto, [
-  'aboutTitle', 'aboutName', 'biography', 'experience', 'specialties', 'coverage', 'services',
+  'aboutTitle',
+  'aboutName',
+  'biography',
+  'experience',
+  'specialties',
+  'coverage',
+  'services',
 ] as const) {}
 
 @Controller('contact-settings')
 export class ContactSettingsController {
-  constructor(
-    private readonly contactSettingsService: ContactSettingsService,
-  ) {}
-
+  constructor(private readonly contactSettingsService: ContactSettingsService) {}
 
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('admin')
@@ -55,8 +61,13 @@ export class ContactSettingsController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('admin')
   @Patch('editorial/about-portrait')
-  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: MAX_IMAGE_UPLOAD_BYTES, files: 1 } }))
-  async updateAboutPortrait(@Body() dto: AboutPortraitDto, @UploadedFile() file: Express.Multer.File) {
+  @UseInterceptors(
+    FileInterceptor('file', { limits: { fileSize: MAX_IMAGE_UPLOAD_BYTES, files: 1 } }),
+  )
+  async updateAboutPortrait(
+    @Body() dto: AboutPortraitDto,
+    @UploadedFile() file: Express.Multer.File,
+  ) {
     if (!file || !matchesImageType(file.buffer, file.mimetype)) {
       throw new BadRequestException('Selecciona una imagen JPG, PNG, WebP o AVIF.');
     }
@@ -74,7 +85,10 @@ export class ContactSettingsController {
     await mkdir(directory, { recursive: true });
     await writeFile(destination, file.buffer, { flag: 'wx' });
     try {
-      return await this.contactSettingsService.updateEditorial({ ...dto, portrait: `/assets/about/${name}` });
+      return await this.contactSettingsService.updateEditorial({
+        ...dto,
+        portrait: `/assets/about/${name}`,
+      });
     } catch (error) {
       await unlink(destination).catch(() => undefined);
       throw error;
@@ -85,7 +99,6 @@ export class ContactSettingsController {
   async findPublic() {
     return await this.contactSettingsService.findPublic();
   }
-
 
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('admin')

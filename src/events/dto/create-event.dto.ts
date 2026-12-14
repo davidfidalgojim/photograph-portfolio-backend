@@ -1,5 +1,6 @@
 import {
-  Matches, ArrayUnique,
+  Matches,
+  ArrayUnique,
   IsArray,
   IsBoolean,
   IsDateString,
@@ -11,10 +12,15 @@ import {
 } from 'class-validator';
 
 export class CreateEventDto {
-  @IsOptional() @IsString() @MaxLength(180) @Matches(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
+  @IsOptional()
+  @IsString()
+  @MaxLength(180)
+  @Matches(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
   slug?: string | null;
 
-  @IsOptional() @IsString() @MaxLength(2400)
+  @IsOptional()
+  @IsString()
+  @MaxLength(2400)
   introduction?: string;
   @IsOptional()
   @IsBoolean()

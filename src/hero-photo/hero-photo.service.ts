@@ -1,9 +1,4 @@
-import {
-  BadRequestException,
-  Injectable,
-  Logger,
-  NotFoundException,
-} from '@nestjs/common';
+import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 
 import { InjectRepository } from '@nestjs/typeorm';
 
@@ -40,16 +35,7 @@ export class HeroPhotoService {
     private readonly heroPhotoRepository: Repository<HeroPhoto>,
   ) {}
 
-  /**
-   * Crear una fotografía.
-   *
-   * El archivo ya ha sido almacenado por Multer
-   * cuando este método se ejecuta.
-   */
-  async create(
-    file: Express.Multer.File,
-    dto: CreateHeroPhotoDto,
-  ): Promise<HeroPhoto> {
+  async create(file: Express.Multer.File, dto: CreateHeroPhotoDto): Promise<HeroPhoto> {
     if (!file) {
       throw new BadRequestException('Image file is required');
     }
@@ -68,22 +54,12 @@ export class HeroPhotoService {
     try {
       return await this.heroPhotoRepository.save(heroPhoto);
     } catch (error) {
-      /*
-       * Si falla la creación en BD,
-       * eliminamos el archivo que Multer
-       * ya había guardado.
-       */
       await this.deletePhysicalFile(imageUrl);
 
       throw error;
     }
   }
 
-  /**
-   * Todas las fotos.
-   *
-   * Pensado para el panel de administración.
-   */
   async findAll(): Promise<HeroPhoto[]> {
     return this.heroPhotoRepository.find({
       order: {
@@ -93,11 +69,6 @@ export class HeroPhotoService {
     });
   }
 
-  /**
-   * Solo fotos activadas.
-   *
-   * Pensado para el carrusel público.
-   */
   async findEnabled(): Promise<HeroPhoto[]> {
     return this.heroPhotoRepository.find({
       where: {
@@ -111,9 +82,6 @@ export class HeroPhotoService {
     });
   }
 
-  /**
-   * Una foto concreta.
-   */
   async findOne(id: string): Promise<HeroPhoto> {
     const heroPhoto = await this.heroPhotoRepository.findOneBy({
       id,
@@ -126,11 +94,6 @@ export class HeroPhotoService {
     return heroPhoto;
   }
 
-  /**
-   * Actualizar metadata.
-   *
-   * No sustituye la imagen física.
-   */
   async update(id: string, dto: UpdateHeroPhotoDto): Promise<HeroPhoto> {
     const heroPhoto = await this.findOne(id);
 
@@ -149,13 +112,7 @@ export class HeroPhotoService {
     return this.heroPhotoRepository.save(heroPhoto);
   }
 
-  /**
-   * Sustituir la imagen de una fotografía existente.
-   */
-  async replaceImage(
-    id: string,
-    file: Express.Multer.File,
-  ): Promise<HeroPhoto> {
+  async replaceImage(id: string, file: Express.Multer.File): Promise<HeroPhoto> {
     if (!file) {
       throw new BadRequestException('Image file is required');
     }
@@ -171,32 +128,16 @@ export class HeroPhotoService {
     try {
       const saved = await this.heroPhotoRepository.save(heroPhoto);
 
-      /*
-       * Solo borramos la imagen anterior
-       * cuando sabemos que la nueva URL
-       * se ha guardado correctamente.
-       */
       await this.deletePhysicalFile(oldImageUrl);
 
       return saved;
     } catch (error) {
-      /*
-       * Si falla la BD, borramos
-       * la nueva imagen recién subida.
-       */
       await this.deletePhysicalFile(newImageUrl);
 
       throw error;
     }
   }
 
-  /**
-   * Eliminar foto.
-   *
-   * Borra:
-   * 1. registro de BD
-   * 2. fichero físico
-   */
   async remove(id: string): Promise<void> {
     const heroPhoto = await this.findOne(id);
 
@@ -206,33 +147,9 @@ export class HeroPhotoService {
 
     await this.deletePhysicalFile(imageUrl);
 
-    /*
-     * Después de eliminar:
-     *
-     * 1, 2, 3, 4
-     *
-     * si borramos 2:
-     *
-     * 1, 3, 4
-     *
-     * lo normalizamos nuevamente:
-     *
-     * 1, 2, 3
-     */
     await this.normalizeSortOrder();
   }
 
-  /**
-   * Reordenar todo el carrusel.
-   *
-   * El frontend manda:
-   *
-   * [
-   *   uuid-concierto,
-   *   uuid-boxeo,
-   *   uuid-coche
-   * ]
-   */
   async reorder(orderedIds: string[]): Promise<HeroPhoto[]> {
     if (!orderedIds?.length) {
       throw new BadRequestException('At least one photo is required');
@@ -244,13 +161,6 @@ export class HeroPhotoService {
       throw new BadRequestException('Duplicated photo IDs are not allowed');
     }
 
-    /*
-     * En este caso obligamos al frontend
-     * a enviar TODAS las fotos.
-     *
-     * Así evitamos tener posiciones
-     * repetidas o inconsistentes.
-     */
     const allPhotos = await this.heroPhotoRepository.find({
       select: {
         id: true,
@@ -280,9 +190,6 @@ export class HeroPhotoService {
     return this.findAll();
   }
 
-  /**
-   * Siguiente posición.
-   */
   private async getNextSortOrder(): Promise<number> {
     const result = await this.heroPhotoRepository
       .createQueryBuilder('heroPhoto')
@@ -294,14 +201,6 @@ export class HeroPhotoService {
     return Number(result?.max ?? 0) + 1;
   }
 
-  /**
-   * Normaliza posiciones a:
-   *
-   * 1
-   * 2
-   * 3
-   * ...
-   */
   private async normalizeSortOrder(): Promise<void> {
     const photos = await this.findAll();
 
@@ -318,26 +217,11 @@ export class HeroPhotoService {
     });
   }
 
-  /**
-   * Borra una imagen física.
-   *
-   * Recibe:
-   *
-   * /assets/hero/abc.webp
-   *
-   * y elimina:
-   *
-   * public/assets/hero/abc.webp
-   */
   private async deletePhysicalFile(imageUrl: string): Promise<void> {
     if (!imageUrl.startsWith(`${HERO_PUBLIC_PATH}/`)) {
       return;
     }
 
-    /*
-     * basename evita que una ruta manipulada
-     * pueda salir del directorio hero.
-     */
     const filename = basename(imageUrl);
 
     const filePath = join(HERO_UPLOAD_DIR, filename);
@@ -347,10 +231,6 @@ export class HeroPhotoService {
     } catch (error) {
       const nodeError = error as NodeJS.ErrnoException;
 
-      /*
-       * Si el fichero ya no existe,
-       * no consideramos que sea un error.
-       */
       if (nodeError.code === 'ENOENT') {
         return;
       }

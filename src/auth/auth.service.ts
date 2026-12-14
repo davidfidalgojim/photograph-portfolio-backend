@@ -1,9 +1,5 @@
 import { publicUser } from '../user/public-user';
-import {
-  BadRequestException,
-  Injectable,
-  UnauthorizedException,
-} from '@nestjs/common';
+import { BadRequestException, Injectable, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { InjectRepository } from '@nestjs/typeorm';
 import * as bcrypt from 'bcrypt';
@@ -49,9 +45,7 @@ export class AuthService {
       throw new BadRequestException({ code: 'PASSWORD_NOT_EQUAL' });
     }
 
-    const existingUsername = await this.userService.findByUsername(
-      dto.username,
-    );
+    const existingUsername = await this.userService.findByUsername(dto.username);
 
     if (existingUsername) {
       throw new BadRequestException({ code: 'NICKNAME_ALREADY_EXISTS' });
@@ -177,9 +171,7 @@ export class AuthService {
   }
 
   async forgotPassword(dto: ForgotPasswordDto) {
-    const user = await this.userService.findByEmail(
-      dto.email.trim().toLowerCase(),
-    );
+    const user = await this.userService.findByEmail(dto.email.trim().toLowerCase());
 
     if (!user) {
       return { message: 'OK' };
@@ -244,11 +236,10 @@ export class AuthService {
   }
 
   async verifyEmail(token: string) {
-    const verificationToken =
-      await this.emailVerificationTokenRepository.findOne({
-        where: { token },
-        relations: ['user'],
-      });
+    const verificationToken = await this.emailVerificationTokenRepository.findOne({
+      where: { token },
+      relations: ['user'],
+    });
 
     if (!verificationToken) {
       throw new BadRequestException({ code: 'INVALID_VERIFICATION_TOKEN' });
@@ -265,12 +256,10 @@ export class AuthService {
     verificationToken.user.isEmailVerified = true;
     verificationToken.used = true;
 
-    await this.emailVerificationTokenRepository.manager.transaction(
-      async (manager) => {
-        await manager.save(verificationToken.user);
-        await manager.save(verificationToken);
-      },
-    );
+    await this.emailVerificationTokenRepository.manager.transaction(async (manager) => {
+      await manager.save(verificationToken.user);
+      await manager.save(verificationToken);
+    });
 
     return { message: 'EMAIL_VERIFIED' };
   }

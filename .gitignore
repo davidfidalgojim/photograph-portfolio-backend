@@ -55,3 +55,6 @@ report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
 
 .local/
 public/assets/portfolio/
+desktop.ini
+public/assets/about/
+public/assets/hero/

@@ -23,7 +23,10 @@ import { UpdateCategoryDto } from './dto/update-category.dto';
 import { UpdateCategoryCoverDto } from './dto/update-category-cover.dto';
 
 class CategoryOrderDto {
-  @IsArray() @ArrayUnique() @IsInt({ each: true }) @Min(1, { each: true })
+  @IsArray()
+  @ArrayUnique()
+  @IsInt({ each: true })
+  @Min(1, { each: true })
   ids: number[];
 }
 
@@ -65,10 +68,7 @@ export class CategoriesController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('admin')
   @Patch(':id')
-  update(
-    @Param('id', ParseIntPipe) id: number,
-    @Body() updateCategoryDto: UpdateCategoryDto,
-  ) {
+  update(@Param('id', ParseIntPipe) id: number, @Body() updateCategoryDto: UpdateCategoryDto) {
     return this.categoriesService.update(id, updateCategoryDto);
   }
 
@@ -82,10 +82,7 @@ export class CategoriesController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('admin')
   @Patch(':id/cover')
-  updateCover(
-    @Param('id', ParseIntPipe) id: number,
-    @Body() body: UpdateCategoryCoverDto,
-  ) {
+  updateCover(@Param('id', ParseIntPipe) id: number, @Body() body: UpdateCategoryCoverDto) {
     return this.categoriesService.updateCover(id, body.publicId);
   }
 

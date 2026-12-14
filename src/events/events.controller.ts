@@ -1,6 +1,7 @@
 import {
   Body,
-  Controller, Header,
+  Controller,
+  Header,
   DefaultValuePipe,
   Delete,
   Get,
@@ -55,16 +56,6 @@ export class EventsController {
     return await this.eventsService.findAll();
   }
 
-  /*
-   * =========================================================
-   * Public gallery
-   * =========================================================
-   *
-   * GET /api/events/gallery
-   *
-   * GET /api/events/gallery?categoryId=3
-   */
-
   @Get('gallery')
   async findPublicGallery(
     @Query()
@@ -74,11 +65,15 @@ export class EventsController {
   }
 
   @Get('reports')
-  reports(@Query() params:ReportsQueryDto) {return this.eventsService.reports(params);}
+  reports(@Query() params: ReportsQueryDto) {
+    return this.eventsService.reports(params);
+  }
 
   @Get('sitemap.xml')
-  @Header('Content-Type','application/xml; charset=utf-8')
-  sitemap(){return this.eventsService.sitemap();}
+  @Header('Content-Type', 'application/xml; charset=utf-8')
+  sitemap() {
+    return this.eventsService.sitemap();
+  }
 
   @Get('calendar')
   async findByMonth(
@@ -130,7 +125,9 @@ export class EventsController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('admin')
   @Get('admin/photo-count')
-  photoCount() {return this.eventsService.countPhotos();}
+  photoCount() {
+    return this.eventsService.countPhotos();
+  }
 
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('admin')

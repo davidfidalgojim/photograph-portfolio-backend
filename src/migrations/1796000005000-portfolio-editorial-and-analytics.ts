@@ -2,15 +2,23 @@ import type { MigrationInterface, QueryRunner } from 'typeorm';
 
 export class PortfolioEditorialAndAnalytics1796000005000 implements MigrationInterface {
   async up(db: QueryRunner): Promise<void> {
-    await db.query("ALTER TABLE events ADD COLUMN IF NOT EXISTS is_published tinyint(1) NOT NULL DEFAULT 1, ADD COLUMN IF NOT EXISTS featured_order int NOT NULL DEFAULT 0, ADD COLUMN IF NOT EXISTS published_at datetime NULL");
-    await db.query("UPDATE events SET published_at = created_at WHERE published_at IS NULL AND is_published = 1");
-    await db.query("ALTER TABLE categories ADD COLUMN IF NOT EXISTS isOnLanding tinyint(1) NOT NULL DEFAULT 0, ADD COLUMN IF NOT EXISTS coverImageUrl varchar(1000) NULL, ADD COLUMN IF NOT EXISTS coverPublicId varchar(500) NULL, ADD COLUMN IF NOT EXISTS display_order int NOT NULL DEFAULT 0");
-    if (await db.hasColumn('categories','lucide_icon')) {
+    await db.query(
+      'ALTER TABLE events ADD COLUMN IF NOT EXISTS is_published tinyint(1) NOT NULL DEFAULT 1, ADD COLUMN IF NOT EXISTS featured_order int NOT NULL DEFAULT 0, ADD COLUMN IF NOT EXISTS published_at datetime NULL',
+    );
+    await db.query(
+      'UPDATE events SET published_at = created_at WHERE published_at IS NULL AND is_published = 1',
+    );
+    await db.query(
+      'ALTER TABLE categories ADD COLUMN IF NOT EXISTS isOnLanding tinyint(1) NOT NULL DEFAULT 0, ADD COLUMN IF NOT EXISTS coverImageUrl varchar(1000) NULL, ADD COLUMN IF NOT EXISTS coverPublicId varchar(500) NULL, ADD COLUMN IF NOT EXISTS display_order int NOT NULL DEFAULT 0',
+    );
+    if (await db.hasColumn('categories', 'lucide_icon')) {
       await db.query("ALTER TABLE categories ALTER COLUMN lucide_icon SET DEFAULT 'Camera'");
     }
 
-    await db.query("ALTER TABLE events ADD COLUMN IF NOT EXISTS slug varchar(180) NULL, ADD COLUMN IF NOT EXISTS introduction text NULL");
-    await db.query("ALTER TABLE contact_settings ADD COLUMN IF NOT EXISTS editorial json NULL");
+    await db.query(
+      'ALTER TABLE events ADD COLUMN IF NOT EXISTS slug varchar(180) NULL, ADD COLUMN IF NOT EXISTS introduction text NULL',
+    );
+    await db.query('ALTER TABLE contact_settings ADD COLUMN IF NOT EXISTS editorial json NULL');
 
     await db.query('ALTER TABLE event_images ADD COLUMN IF NOT EXISTS featured_order int NULL');
 
@@ -59,6 +67,8 @@ export class PortfolioEditorialAndAnalytics1796000005000 implements MigrationInt
   }
 
   async down(): Promise<void> {
-    throw new Error('El esquema es aditivo. Conserva los contenidos y las estadísticas al volver a la imagen anterior.');
+    throw new Error(
+      'El esquema es aditivo. Conserva los contenidos y las estadísticas al volver a la imagen anterior.',
+    );
   }
 }

@@ -1,9 +1,5 @@
-import {
-  Injectable,
-  InternalServerErrorException,
-  Logger,
-} from '@nestjs/common';
-import {saveLocalMail} from '../mail/local-mail';
+import { Injectable, InternalServerErrorException, Logger } from '@nestjs/common';
+import { saveLocalMail } from '../mail/local-mail';
 import { ConfigService } from '@nestjs/config';
 import * as nodemailer from 'nodemailer';
 import { Transporter } from 'nodemailer';
@@ -28,9 +24,11 @@ export class ContactService {
     const user = this.configService.get<string>('SMTP_USER');
     const pass = this.configService.get<string>('SMTP_PASSWORD');
 
-    this.localMailbox = this.configService.get('NODE_ENV') !== 'production' && (!host || this.configService.get('MAIL_MODE') === 'local');
+    this.localMailbox =
+      this.configService.get('NODE_ENV') !== 'production' &&
+      (!host || this.configService.get('MAIL_MODE') === 'local');
     if (this.localMailbox) {
-      this.transporter = nodemailer.createTransport({streamTransport:true, buffer:true});
+      this.transporter = nodemailer.createTransport({ streamTransport: true, buffer: true });
       return;
     }
     if (!host || !user || !pass) {
@@ -50,14 +48,16 @@ export class ContactService {
 
   async sendContactEmail(dto: CreateContactDto): Promise<void> {
     const { email } = await this.contactSettingsService.findSettings();
-    const from = this.configService.get<string>('SMTP_FROM') || (this.localMailbox ? 'web@localhost.test' : '');
-    const to = email.trim() || this.configService.get<string>('CONTACT_EMAIL')?.trim()
-      || (this.localMailbox ? 'contacto@localhost.test' : '');
+    const from =
+      this.configService.get<string>('SMTP_FROM') ||
+      (this.localMailbox ? 'web@localhost.test' : '');
+    const to =
+      email.trim() ||
+      this.configService.get<string>('CONTACT_EMAIL')?.trim() ||
+      (this.localMailbox ? 'contacto@localhost.test' : '');
 
     if (!from || !to) {
-      throw new InternalServerErrorException(
-        'Configuración de correo incompleta',
-      );
+      throw new InternalServerErrorException('Configuración de correo incompleta');
     }
 
     try {
@@ -137,7 +137,7 @@ ${dto.message}
         `,
       });
       if (this.localMailbox) {
-        await saveLocalMail('contact',result.message);
+        await saveLocalMail('contact', result.message);
       }
     } catch (error) {
       this.logger.error(

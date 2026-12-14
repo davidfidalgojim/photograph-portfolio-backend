@@ -32,8 +32,6 @@ export class UserCleanupService {
 
     await this.userRepository.remove(usersToDelete);
 
-    this.logger.log(
-      `Eliminados ${usersToDelete.length} usuarios no verificados`,
-    );
+    this.logger.log(`Eliminados ${usersToDelete.length} usuarios no verificados`);
   }
 }

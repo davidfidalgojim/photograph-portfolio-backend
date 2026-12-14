@@ -1,4 +1,4 @@
-import {saveLocalMail} from './local-mail';
+import { saveLocalMail } from './local-mail';
 import { ConfigService } from '@nestjs/config';
 import { Injectable } from '@nestjs/common';
 import * as nodemailer from 'nodemailer';
@@ -6,8 +6,8 @@ import { verificationEmailTemplate } from './templates/verification-email.templa
 import { passwordResetEmailTemplate } from './templates/password-reset-email.template';
 import { userCreatedByAdminEmailTemplate } from './templates/password-reset-by-staff';
 import { accountStatusChangedTemplate } from './templates/account-status-change';
-import {engTeamInvitationTemplate} from './templates/eng/eng-team-invitation.template';
-import {espTeamInvitationTemplate } from './templates/esp/esp-team-invitation.template';
+import { engTeamInvitationTemplate } from './templates/eng/eng-team-invitation.template';
+import { espTeamInvitationTemplate } from './templates/esp/esp-team-invitation.template';
 import { userProfileUpdatedByStaffTemplate } from './templates/user-profile-updated-by-staff.template';
 import { ChangedProfileField } from '../../interfaces';
 
@@ -17,9 +17,11 @@ export class MailService {
   private transporter: nodemailer.Transporter;
 
   constructor(private readonly configService: ConfigService) {
-    this.localMailbox=this.configService.get('NODE_ENV')!=='production' && (this.configService.get('MAIL_MODE')==='local' || !this.configService.get('MAIL_HOST'));
-    if(this.localMailbox) {
-      this.transporter=nodemailer.createTransport({streamTransport:true,buffer:true});
+    this.localMailbox =
+      this.configService.get('NODE_ENV') !== 'production' &&
+      (this.configService.get('MAIL_MODE') === 'local' || !this.configService.get('MAIL_HOST'));
+    if (this.localMailbox) {
+      this.transporter = nodemailer.createTransport({ streamTransport: true, buffer: true });
       return;
     }
     this.transporter = nodemailer.createTransport({
@@ -36,9 +38,9 @@ export class MailService {
     });
   }
 
-  private async send(message:nodemailer.SendMailOptions) {
-    const result=await this.transporter.sendMail(message);
-    if(this.localMailbox) await saveLocalMail('accounts',result.message);
+  private async send(message: nodemailer.SendMailOptions) {
+    const result = await this.transporter.sendMail(message);
+    if (this.localMailbox) await saveLocalMail('accounts', result.message);
   }
 
   async sendVerificationEmail(email: string, token: string) {
@@ -63,11 +65,7 @@ export class MailService {
     });
   }
 
-  async sendUserCreatedByAdminEmail(
-    email: string,
-    resetUrl: string,
-    username: string,
-  ) {
+  async sendUserCreatedByAdminEmail(email: string, resetUrl: string, username: string) {
     await this.send({
       from: this.configService.get<string>('MAIL_FROM'),
       to: email,
@@ -76,11 +74,7 @@ export class MailService {
     });
   }
 
-  async sendAccountStatusChangedEmail(
-    email: string,
-    username: string,
-    isActive: boolean,
-  ) {
+  async sendAccountStatusChangedEmail(email: string, username: string, isActive: boolean) {
     await this.send({
       from: this.configService.get<string>('MAIL_FROM'),
       to: email,
@@ -120,9 +114,7 @@ export class MailService {
     changedFields: ChangedProfileField[],
     oldEmail?: string,
   ) {
-    const recipients = Array.from(
-      new Set([email, oldEmail].filter(Boolean)),
-    ) as string[];
+    const recipients = Array.from(new Set([email, oldEmail].filter(Boolean))) as string[];
 
     await this.send({
       from: this.configService.get<string>('MAIL_FROM'),

@@ -16,11 +16,7 @@ import { MailModule } from '../mail/mail.module';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([
-      RefreshToken,
-      PasswordResetToken,
-      EmailVerificationToken,
-    ]),
+    TypeOrmModule.forFeature([RefreshToken, PasswordResetToken, EmailVerificationToken]),
     UserModule,
     RoleModule,
     PassportModule,

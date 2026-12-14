@@ -8,7 +8,7 @@ import { ScheduleModule } from '@nestjs/schedule';
 import { AuthModule } from './auth/auth.module';
 import { UserModule } from './user/user.module';
 import { RoleModule } from './role/role.module';
-import { BootstrapService } from './boostrap/bootstrap.service';
+import { BootstrapService } from './bootstrap/bootstrap.service';
 import { AppController } from './app.controller';
 import { CategoriesModule } from './categories/categories.module';
 import { EventsModule } from './events/events.module';
@@ -31,9 +31,9 @@ import { EquipmentModule } from './equipment/equipment.module';
     TypeOrmModule.forRootAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({
-        ...databaseOptions(key => config.get<string>(key)),
+        ...databaseOptions((key) => config.get<string>(key)),
         autoLoadEntities: true,
-        migrationsRun: shouldRunMigrations(key => config.get<string>(key)),
+        migrationsRun: shouldRunMigrations((key) => config.get<string>(key)),
       }),
     }),
 

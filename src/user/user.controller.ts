@@ -1,4 +1,4 @@
-import {publicUser} from './public-user';
+import { publicUser } from './public-user';
 import {
   Body,
   Controller,
@@ -20,7 +20,9 @@ import { Roles } from '../auth/decorators/roles.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 
-interface AuthenticatedRequest {user?: {sub?:string; id?:string}}
+interface AuthenticatedRequest {
+  user?: { sub?: string; id?: string };
+}
 
 @Controller('users')
 export class UserController {
@@ -49,10 +51,7 @@ export class UserController {
 
   @Patch('me/complete-upm-profile')
   @UseGuards(JwtAuthGuard)
-  async completeUpmProfile(
-    @Req() req: AuthenticatedRequest,
-    @Body() dto: CompleteUpmProfileDto,
-  ) {
+  async completeUpmProfile(@Req() req: AuthenticatedRequest, @Body() dto: CompleteUpmProfileDto) {
     const userId = req.user?.sub ?? req.user?.id;
 
     if (!userId) {
@@ -92,27 +91,21 @@ export class UserController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('admin')
   async findById(@Param('id') id: string) {
-    const user=await this.userService.findById(id);
+    const user = await this.userService.findById(id);
     return user ? publicUser(user) : null;
   }
 
   @Patch(':id/roles')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('admin')
-  async updateUserRoles(
-    @Param('id') id: string,
-    @Body() dto: UpdateUserRolesDto,
-  ) {
+  async updateUserRoles(@Param('id') id: string, @Body() dto: UpdateUserRolesDto) {
     return this.userService.updateUserRoles(id, dto.roleIds);
   }
 
   @Patch(':id/profile')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('admin')
-  async updateProfile(
-    @Param('id') id: string,
-    @Body() dto: UpdateUserProfileDto,
-  ) {
+  async updateProfile(@Param('id') id: string, @Body() dto: UpdateUserProfileDto) {
     return this.userService.updateProfile(id, dto, true);
   }
 }

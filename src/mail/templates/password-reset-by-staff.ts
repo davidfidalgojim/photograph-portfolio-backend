@@ -1,9 +1,6 @@
 import { emailLayout } from './email-layout';
 
-export function userCreatedByAdminEmailTemplate(
-  resetUrl: string,
-  username: string,
-) {
+export function userCreatedByAdminEmailTemplate(resetUrl: string, username: string) {
   return emailLayout({
     title: 'Tu cuenta ha sido creada',
     subtitle: 'Bienvenido a Challenger',

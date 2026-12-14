@@ -16,9 +16,7 @@ export class EquipmentService {
     private readonly equipmentRepository: Repository<EquipmentEntity>,
   ) {}
 
-  async create(
-    createEquipmentDto: CreateEquipmentDto,
-  ): Promise<EquipmentEntity> {
+  async create(createEquipmentDto: CreateEquipmentDto): Promise<EquipmentEntity> {
     const equipment = this.equipmentRepository.create(createEquipmentDto);
 
     return this.equipmentRepository.save(equipment);
@@ -40,18 +38,13 @@ export class EquipmentService {
     });
 
     if (!equipment) {
-      throw new NotFoundException(
-        `No se ha encontrado el equipo con id ${id}.`,
-      );
+      throw new NotFoundException(`No se ha encontrado el equipo con id ${id}.`);
     }
 
     return equipment;
   }
 
-  async update(
-    id: number,
-    updateEquipmentDto: UpdateEquipmentDto,
-  ): Promise<EquipmentEntity> {
+  async update(id: number, updateEquipmentDto: UpdateEquipmentDto): Promise<EquipmentEntity> {
     const equipment = await this.findOne(id);
 
     this.equipmentRepository.merge(equipment, updateEquipmentDto);

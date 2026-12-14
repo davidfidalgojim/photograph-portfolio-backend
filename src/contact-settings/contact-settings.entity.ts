@@ -21,7 +21,7 @@ export class ContactSettingsEntity {
   })
   email: string;
 
-  @Column({type:"simple-json",nullable:true})
+  @Column({ type: 'simple-json', nullable: true })
   editorial: EditorialSettingsDto | null;
 
   @CreateDateColumn({

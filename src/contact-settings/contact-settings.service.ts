@@ -15,7 +15,6 @@ export class ContactSettingsService {
     private readonly contactSettingsRepository: Repository<ContactSettingsEntity>,
   ) {}
 
-
   async findSettings(): Promise<ContactSettingsEntity> {
     let settings = await this.contactSettingsRepository.findOne({
       where: {
@@ -36,7 +35,6 @@ export class ContactSettingsService {
     return settings;
   }
 
-
   async findPublic() {
     const settings = await this.findSettings();
 
@@ -45,7 +43,6 @@ export class ContactSettingsService {
       editorial: settings.editorial ?? {},
     };
   }
-
 
   async updateEditorial(dto: EditorialSettingsDto) {
     await this.findSettings();
@@ -67,7 +64,7 @@ export class ContactSettingsService {
   async updateEmail(email: string): Promise<ContactSettingsEntity> {
     const settings = await this.findSettings();
 
-    await this.contactSettingsRepository.update(settings.id,{email:email.trim()});
+    await this.contactSettingsRepository.update(settings.id, { email: email.trim() });
     return this.findSettings();
   }
 }

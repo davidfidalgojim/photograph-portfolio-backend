@@ -20,7 +20,9 @@ describe('AppController (e2e)', () => {
     return request(app.getHttpServer())
       .get('/')
       .expect(200)
-      .expect(({body}) => {expect(body.status).toBe('healthy');});
+      .expect(({ body }) => {
+        expect(body.status).toBe('healthy');
+      });
   });
 
   afterEach(async () => {

@@ -12,6 +12,6 @@ import { RoleModule } from '../role/role.module';
   imports: [TypeOrmModule.forFeature([User, PasswordResetToken]), MailModule, RoleModule],
   providers: [UserService, UserCleanupService],
   exports: [UserService],
-  controllers: [UserController]
+  controllers: [UserController],
 })
 export class UserModule {}

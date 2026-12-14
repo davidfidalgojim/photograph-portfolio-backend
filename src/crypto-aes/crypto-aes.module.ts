@@ -3,9 +3,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { DomJudgeCredentialsCryptoService } from './domjudge-credentials-crypto.service';
 
 @Module({
-  imports: [
-    TypeOrmModule.forFeature([]),
-  ],
+  imports: [TypeOrmModule.forFeature([])],
   providers: [DomJudgeCredentialsCryptoService],
   exports: [DomJudgeCredentialsCryptoService],
   controllers: [],

@@ -13,9 +13,11 @@ describe('CloudinaryService.verifyImage', () => {
     bytes: 100,
     secure_url: 'https://res.cloudinary.com/test-cloud/image/upload/' + publicId + '.jpg',
   };
-  const service = new CloudinaryService(new ConfigService({
-    CLOUDINARY_CLOUD_NAME: 'test-cloud',
-  }));
+  const service = new CloudinaryService(
+    new ConfigService({
+      CLOUDINARY_CLOUD_NAME: 'test-cloud',
+    }),
+  );
   const resource = jest.spyOn(cloudinary.api, 'resource');
 
   afterEach(() => resource.mockReset());

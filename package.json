@@ -2,9 +2,9 @@
   "name": "backend",
   "version": "0.0.1",
   "private": true,
-  "description": "**Challenger** es una plataforma diseñada para facilitar la preparación y gestión de competiciones de programación antes de su publicación en **DOMjudge**.",
+  "description": "API del portfolio fotográfico de Javier Fidalgo Photography.",
   "license": "UNLICENSED",
-  "author": "",
+  "author": "David Fidalgo Jiménez",
   "type": "commonjs",
   "main": "index.js",
   "directories": {

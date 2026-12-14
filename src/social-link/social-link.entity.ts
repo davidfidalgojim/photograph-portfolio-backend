@@ -10,7 +10,6 @@ import {
   name: 'social_links',
 })
 export class SocialLinkEntity {
-
   @PrimaryGeneratedColumn()
   id: number;
 

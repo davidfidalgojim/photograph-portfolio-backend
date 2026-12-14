@@ -35,13 +35,19 @@ export class CategoriesService {
   }
 
   async reorder(ids: number[]): Promise<void> {
-    await this.categoriesRepository.manager.transaction(async manager => {
+    await this.categoriesRepository.manager.transaction(async (manager) => {
       const categories = manager.getRepository(Category);
-      const current = await categories.createQueryBuilder('category')
-        .select(['category.id']).orderBy('category.id').setLock('pessimistic_write').getMany();
-      const existing = new Set(current.map(category => category.id));
-      if (ids.length !== existing.size || ids.some(id => !existing.has(id))) {
-        throw new ConflictException('Las categorías han cambiado. Recarga la página para volver a ordenarlas.');
+      const current = await categories
+        .createQueryBuilder('category')
+        .select(['category.id'])
+        .orderBy('category.id')
+        .setLock('pessimistic_write')
+        .getMany();
+      const existing = new Set(current.map((category) => category.id));
+      if (ids.length !== existing.size || ids.some((id) => !existing.has(id))) {
+        throw new ConflictException(
+          'Las categorías han cambiado. Recarga la página para volver a ordenarlas.',
+        );
       }
       for (const [display_order, id] of ids.entries()) {
         await categories.update(id, { display_order });
@@ -75,10 +81,7 @@ export class CategoriesService {
     return category;
   }
 
-  async update(
-    id: number,
-    updateCategoryDto: UpdateCategoryDto,
-  ): Promise<Category> {
+  async update(id: number, updateCategoryDto: UpdateCategoryDto): Promise<Category> {
     const category = await this.findOne(id);
 
     this.categoriesRepository.merge(category, updateCategoryDto);
@@ -109,4 +112,3 @@ export class CategoriesService {
     await this.categoriesRepository.remove(category);
   }
 }
-

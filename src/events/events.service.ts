@@ -1,8 +1,4 @@
-import {
-  BadRequestException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 
 import { InjectRepository } from '@nestjs/typeorm';
 
@@ -34,15 +30,7 @@ export class EventsService {
     private readonly equipmentRepository: Repository<EquipmentEntity>,
   ) {}
 
-  /*
-   * =========================================================
-   * Resolve categories
-   * =========================================================
-   */
-
-  private async findCategoriesByIds(
-    categoryIds: number[],
-  ): Promise<Category[]> {
+  private async findCategoriesByIds(categoryIds: number[]): Promise<Category[]> {
     if (categoryIds.length === 0) {
       return [];
     }
@@ -60,23 +48,13 @@ export class EventsService {
 
       const missingIds = uniqueIds.filter((id) => !foundIds.has(id));
 
-      throw new BadRequestException(
-        `No existen las categorías con ID: ${missingIds.join(', ')}`,
-      );
+      throw new BadRequestException(`No existen las categorías con ID: ${missingIds.join(', ')}`);
     }
 
     return categories;
   }
 
-  /*
-   * =========================================================
-   * Resolve equipment
-   * =========================================================
-   */
-
-  private async findEquipmentByIds(
-    equipmentIds: number[],
-  ): Promise<EquipmentEntity[]> {
+  private async findEquipmentByIds(equipmentIds: number[]): Promise<EquipmentEntity[]> {
     if (equipmentIds.length === 0) {
       return [];
     }
@@ -102,19 +80,9 @@ export class EventsService {
     return equipment;
   }
 
-  /*
-   * =========================================================
-   * Create
-   * =========================================================
-   */
-
   async create(createEventDto: CreateEventDto): Promise<EventEntity> {
     const { category_ids, equipment_ids, ...eventData } = createEventDto;
 
-    /*
-     * Podemos resolver ambas relaciones
-     * en paralelo.
-     */
     const [categories, equipment] = await Promise.all([
       this.findCategoriesByIds(category_ids ?? []),
 
@@ -123,7 +91,11 @@ export class EventsService {
 
     const event = this.eventsRepository.create({
       ...eventData,
-      published_at: eventData.published_at ? new Date(eventData.published_at) : eventData.is_published === false ? null : new Date(),
+      published_at: eventData.published_at
+        ? new Date(eventData.published_at)
+        : eventData.is_published === false
+          ? null
+          : new Date(),
 
       event_date: new Date(createEventDto.event_date),
 
@@ -137,43 +109,62 @@ export class EventsService {
     return await this.findOne(savedEvent.id);
   }
 
-  /*
-   * =========================================================
-   * Find all - admin
-   * =========================================================
-   */
-
   async reports(params: ReportsQueryDto) {
-    const query = this.eventsRepository.createQueryBuilder('event')
-      .leftJoinAndSelect('event.front_page','cover')
-      .leftJoinAndSelect('event.categories','categories')
+    const query = this.eventsRepository
+      .createQueryBuilder('event')
+      .leftJoinAndSelect('event.front_page', 'cover')
+      .leftJoinAndSelect('event.categories', 'categories')
       .where('event.is_published = true');
-    if (params.category) query.innerJoin('event.categories','filterCategory','filterCategory.id = :category',{category:params.category});
+    if (params.category)
+      query.innerJoin('event.categories', 'filterCategory', 'filterCategory.id = :category', {
+        category: params.category,
+      });
     if (params.q?.trim()) {
-      query.andWhere(`(event.title_esp LIKE :term OR event.description_esp LIKE :term OR event.location LIKE :term
+      query.andWhere(
+        `(event.title_esp LIKE :term OR event.description_esp LIKE :term OR event.location LIKE :term
         OR EXISTS (SELECT 1 FROM event_categories ec JOIN categories c ON c.id=ec.category_id WHERE ec.event_id=event.id AND c.name_esp LIKE :term)
         OR EXISTS (SELECT 1 FROM event_images img WHERE img.event_id=event.id AND img.alt_esp LIKE :term))`,
-        {term:'%'+params.q.trim()+'%'});
+        { term: '%' + params.q.trim() + '%' },
+      );
     }
     const direction = params.order === 'asc' ? 'ASC' : 'DESC';
-    const [items,total] = await query.orderBy('event.published_at',direction).addOrderBy('event.id',direction)
-      .skip((params.page-1)*12).take(12).getManyAndCount();
-    return {items,total};
+    const [items, total] = await query
+      .orderBy('event.published_at', direction)
+      .addOrderBy('event.id', direction)
+      .skip((params.page - 1) * 12)
+      .take(12)
+      .getManyAndCount();
+    return { items, total };
   }
 
   async sitemap() {
-    const base=new URL(process.env.FRONTEND_URL || 'http://localhost:5173').origin;
-    const reports=await this.eventsRepository.find({where:{is_published:true},select:{id:true,title_esp:true,slug:true}});
-    const paths=['/','/reportajes','/sobre-mi','/contacto'];
-    for(const event of reports) {
-      const slug=event.slug || event.title_esp.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'') || 'reportaje';
-      paths.push('/reportajes/'+event.id+'/'+encodeURIComponent(slug));
+    const base = new URL(process.env.FRONTEND_URL || 'http://localhost:5173').origin;
+    const reports = await this.eventsRepository.find({
+      where: { is_published: true },
+      select: { id: true, title_esp: true, slug: true },
+    });
+    const paths = ['/', '/reportajes', '/sobre-mi', '/contacto'];
+    for (const event of reports) {
+      const slug =
+        event.slug ||
+        event.title_esp
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-|-$/g, '') ||
+        'reportaje';
+      paths.push('/reportajes/' + event.id + '/' + encodeURIComponent(slug));
     }
-    return '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+paths.map(path=>'<url><loc>'+base+path+'</loc></url>').join('')+'</urlset>';
+    return (
+      '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
+      paths.map((path) => '<url><loc>' + base + path + '</loc></url>').join('') +
+      '</urlset>'
+    );
   }
 
   async countPhotos() {
-    return {total: await this.eventsRepository.manager.count(EventImageEntity)};
+    return { total: await this.eventsRepository.manager.count(EventImageEntity) };
   }
 
   async findAll(): Promise<EventEntity[]> {
@@ -194,65 +185,22 @@ export class EventsService {
     });
   }
 
-  /*
-   * =========================================================
-   * Public gallery
-   * =========================================================
-   *
-   * Esta es la página:
-   *
-   * /events
-   *
-   * SIN categoryId:
-   *
-   * devuelve todos los eventos con portada.
-   *
-   * categoryId:
-   *
-   * devuelve solamente los eventos asociados
-   * a esa categoría.
-   *
-   * is_selected NO interviene aquí.
-   */
-
   async findPublicGallery(categoryId?: number): Promise<EventEntity[]> {
     const query = this.eventsRepository
       .createQueryBuilder('event')
       .leftJoinAndSelect('event.front_page', 'frontPage')
       .leftJoinAndSelect('event.categories', 'categories')
-      .where('frontPage.id IS NOT NULL').andWhere('event.is_published = true');
-
-    /*
-     * Utilizamos un JOIN adicional
-     * exclusivamente para filtrar.
-     *
-     * De esta forma event.categories
-     * sigue devolviendo TODAS las
-     * categorías del evento.
-     */
+      .where('frontPage.id IS NOT NULL')
+      .andWhere('event.is_published = true');
 
     if (categoryId !== undefined) {
-      query.innerJoin(
-        'event.categories',
-        'filterCategory',
-        'filterCategory.id = :categoryId',
-        {
-          categoryId,
-        },
-      );
+      query.innerJoin('event.categories', 'filterCategory', 'filterCategory.id = :categoryId', {
+        categoryId,
+      });
     }
 
-    return await query
-      .orderBy('event.event_date', 'DESC')
-      .addOrderBy('event.id', 'DESC')
-      .getMany();
+    return await query.orderBy('event.event_date', 'DESC').addOrderBy('event.id', 'DESC').getMany();
   }
-
-  /*
-   * =========================================================
-   * Find by month
-   * =========================================================
-   */
 
   async findByMonth(month: string): Promise<EventEntity[]> {
     const [yearString, monthString] = month.split('-');
@@ -271,7 +219,8 @@ export class EventsService {
 
     return await this.eventsRepository
       .createQueryBuilder('event')
-      .where('event.is_published = true').andWhere('event.event_date >= :startDate', {
+      .where('event.is_published = true')
+      .andWhere('event.event_date >= :startDate', {
         startDate,
       })
       .andWhere('event.event_date < :endDate', {
@@ -281,12 +230,6 @@ export class EventsService {
       .addOrderBy('event.id', 'ASC')
       .getMany();
   }
-
-  /*
-   * =========================================================
-   * Nearest
-   * =========================================================
-   */
 
   async findNearest(limit = 3): Promise<EventEntity[]> {
     const safeLimit = Math.min(Math.max(limit, 1), 10);
@@ -303,7 +246,8 @@ export class EventsService {
 
     const futureEvents = await this.eventsRepository
       .createQueryBuilder('event')
-      .where('event.is_published = true').andWhere('event.event_date >= :today', {
+      .where('event.is_published = true')
+      .andWhere('event.event_date >= :today', {
         today: todayString,
       })
       .orderBy('event.event_date', 'ASC')
@@ -313,7 +257,8 @@ export class EventsService {
 
     const pastEvents = await this.eventsRepository
       .createQueryBuilder('event')
-      .where('event.is_published = true').andWhere('event.event_date < :today', {
+      .where('event.is_published = true')
+      .andWhere('event.event_date < :today', {
         today: todayString,
       })
       .orderBy('event.event_date', 'DESC')
@@ -324,25 +269,17 @@ export class EventsService {
     return [...futureEvents, ...pastEvents]
       .sort((eventA, eventB) => {
         const distanceA = Math.abs(
-          new Date(eventA.event_date).getTime() -
-            new Date(todayString).getTime(),
+          new Date(eventA.event_date).getTime() - new Date(todayString).getTime(),
         );
 
         const distanceB = Math.abs(
-          new Date(eventB.event_date).getTime() -
-            new Date(todayString).getTime(),
+          new Date(eventB.event_date).getTime() - new Date(todayString).getTime(),
         );
 
         return distanceA - distanceB;
       })
       .slice(0, safeLimit);
   }
-
-  /*
-   * =========================================================
-   * Selected Work - landing
-   * =========================================================
-   */
 
   async findSelectedWork(limit = 6): Promise<EventEntity[]> {
     const safeLimit = Math.min(Math.max(limit, 1), 12);
@@ -351,7 +288,8 @@ export class EventsService {
       .createQueryBuilder('event')
       .leftJoinAndSelect('event.front_page', 'frontPage')
       .leftJoinAndSelect('event.categories', 'categories')
-      .where('event.is_published = true').andWhere('event.is_selected = :isSelected', {
+      .where('event.is_published = true')
+      .andWhere('event.is_selected = :isSelected', {
         isSelected: true,
       })
       .andWhere('frontPage.id IS NOT NULL')
@@ -361,15 +299,9 @@ export class EventsService {
       .getMany();
   }
 
-  /*
-   * =========================================================
-   * Find one
-   * =========================================================
-   */
-
   async findOne(id: number, publicOnly = false): Promise<EventEntity> {
     const event = await this.eventsRepository.findOne({
-      where: { id, ...(publicOnly ? {is_published: true} : {}) },
+      where: { id, ...(publicOnly ? { is_published: true } : {}) },
 
       relations: {
         images: true,
@@ -386,15 +318,9 @@ export class EventsService {
       throw new NotFoundException(`No se ha encontrado el evento con ID ${id}`);
     }
 
-    event.images?.sort((a,b)=>a.sort_order-b.sort_order || a.id-b.id);
+    event.images?.sort((a, b) => a.sort_order - b.sort_order || a.id - b.id);
     return event;
   }
-
-  /*
-   * =========================================================
-   * Update
-   * =========================================================
-   */
 
   async update(
     id: number,
@@ -409,8 +335,10 @@ export class EventsService {
       if (updateEventDto.is_published && !event.is_published) event.published_at = new Date();
       event.is_published = updateEventDto.is_published;
     }
-    if (updateEventDto.published_at !== undefined) event.published_at = new Date(updateEventDto.published_at);
-    if (updateEventDto.featured_order !== undefined) event.featured_order = updateEventDto.featured_order;
+    if (updateEventDto.published_at !== undefined)
+      event.published_at = new Date(updateEventDto.published_at);
+    if (updateEventDto.featured_order !== undefined)
+      event.featured_order = updateEventDto.featured_order;
 
     if (updateEventDto.title_esp !== undefined) {
       event.title_esp = updateEventDto.title_esp;
@@ -440,55 +368,18 @@ export class EventsService {
       event.is_selected = updateEventDto.is_selected;
     }
 
-    /*
-     * =========================================================
-     * Categorías
-     * =========================================================
-     *
-     * undefined:
-     * no tocamos las categorías.
-     *
-     * []:
-     * eliminamos todas.
-     */
-
     if (updateEventDto.category_ids !== undefined) {
-      event.categories = await this.findCategoriesByIds(
-        updateEventDto.category_ids,
-      );
+      event.categories = await this.findCategoriesByIds(updateEventDto.category_ids);
     }
 
-    /*
-     * =========================================================
-     * Equipamiento
-     * =========================================================
-     *
-     * undefined:
-     * no tocamos el equipamiento.
-     *
-     * []:
-     * eliminamos todo el equipamiento.
-     *
-     * [1, 2, 3]&#58;      * reemplazamos las relaciones actuales
-     * por esos equipamientos.
-     */
-
     if (updateEventDto.equipment_ids !== undefined) {
-      event.equipment = await this.findEquipmentByIds(
-        updateEventDto.equipment_ids,
-      );
+      event.equipment = await this.findEquipmentByIds(updateEventDto.equipment_ids);
     }
 
     await this.eventsRepository.save(event);
 
     return await this.findOne(id);
   }
-
-  /*
-   * =========================================================
-   * Set front page
-   * =========================================================
-   */
 
   async setFrontPage(
     eventId: number,
@@ -512,12 +403,6 @@ export class EventsService {
     return await this.findOne(eventId);
   }
 
-  /*
-   * =========================================================
-   * Remove front page
-   * =========================================================
-   */
-
   async removeFrontPage(eventId: number): Promise<EventEntity> {
     const event = await this.findOne(eventId);
 
@@ -527,12 +412,6 @@ export class EventsService {
 
     return await this.findOne(eventId);
   }
-
-  /*
-   * =========================================================
-   * Remove
-   * =========================================================
-   */
 
   async remove(id: number): Promise<void> {
     const event = await this.findOne(id);

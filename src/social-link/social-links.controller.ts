@@ -27,26 +27,10 @@ import { UpdateSocialLinkDto } from './dto/update-social-link.dto';
 export class SocialLinksController {
   constructor(private readonly socialLinksService: SocialLinksService) {}
 
-  /*
-   * =========================================================
-   * Public
-   * =========================================================
-   *
-   * GET /api/social-links/public
-   */
-
   @Get('public')
   async findPublic(): Promise<SocialLinkEntity[]> {
     return await this.socialLinksService.findPublic();
   }
-
-  /*
-   * =========================================================
-   * Admin - all
-   * =========================================================
-   *
-   * GET /api/social-links
-   */
 
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('admin')
@@ -54,14 +38,6 @@ export class SocialLinksController {
   async findAll(): Promise<SocialLinkEntity[]> {
     return await this.socialLinksService.findAll();
   }
-
-  /*
-   * =========================================================
-   * Admin - one
-   * =========================================================
-   *
-   * GET /api/social-links/:id
-   */
 
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('admin')
@@ -73,14 +49,6 @@ export class SocialLinksController {
     return await this.socialLinksService.findOne(id);
   }
 
-  /*
-   * =========================================================
-   * Admin - create
-   * =========================================================
-   *
-   * POST /api/social-links
-   */
-
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('admin')
   @Post()
@@ -90,14 +58,6 @@ export class SocialLinksController {
   ): Promise<SocialLinkEntity> {
     return await this.socialLinksService.create(dto);
   }
-
-  /*
-   * =========================================================
-   * Admin - update
-   * =========================================================
-   *
-   * PATCH /api/social-links/:id
-   */
 
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('admin')
@@ -111,14 +71,6 @@ export class SocialLinksController {
   ): Promise<SocialLinkEntity> {
     return await this.socialLinksService.update(id, dto);
   }
-
-  /*
-   * =========================================================
-   * Admin - delete
-   * =========================================================
-   *
-   * DELETE /api/social-links/:id
-   */
 
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('admin')

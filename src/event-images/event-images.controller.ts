@@ -27,12 +27,6 @@ import { EditImageDto } from './dto/edit-image.dto';
 export class EventImagesController {
   constructor(private readonly eventImagesService: EventImagesService) {}
 
-  /*
-   * Público.
-   *
-   * La página /event/:id puede
-   * pedir las imágenes.
-   */
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('admin')
   @Get('admin')
@@ -43,15 +37,19 @@ export class EventImagesController {
   @Patch(':id')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('admin')
-  edit(@Param('eventId',ParseIntPipe) event: number,@Param('id',ParseIntPipe) id: number,@Body() dto: EditImageDto) {
-    return this.eventImagesService.edit(event,id,dto);
+  edit(
+    @Param('eventId', ParseIntPipe) event: number,
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: EditImageDto,
+  ) {
+    return this.eventImagesService.edit(event, id, dto);
   }
 
   @Delete(':id')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('admin')
-  detach(@Param('eventId',ParseIntPipe) event: number,@Param('id',ParseIntPipe) id: number) {
-    return this.eventImagesService.detach(event,id);
+  detach(@Param('eventId', ParseIntPipe) event: number, @Param('id', ParseIntPipe) id: number) {
+    return this.eventImagesService.detach(event, id);
   }
 
   @Get()
@@ -62,10 +60,6 @@ export class EventImagesController {
     return this.eventImagesService.findByEvent(eventId);
   }
 
-  /*
-   * Solo admin puede obtener
-   * una firma para subir.
-   */
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('admin')
   @Post('signature')
@@ -76,10 +70,6 @@ export class EventImagesController {
     return this.eventImagesService.createUploadSignature(eventId);
   }
 
-  /*
-   * Después de subir a Cloudinary
-   * guardamos sus datos en PostgreSQL.
-   */
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('admin')
   @Post()

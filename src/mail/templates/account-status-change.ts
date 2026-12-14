@@ -1,7 +1,4 @@
-export function accountStatusChangedTemplate(
-  username: string,
-  isActive: boolean,
-) {
+export function accountStatusChangedTemplate(username: string, isActive: boolean) {
   const statusText = isActive ? 'activada' : 'desactivada';
 
   const statusColor = isActive ? '#22c55e' : '#ef4444';

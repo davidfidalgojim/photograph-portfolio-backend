@@ -16,18 +16,13 @@ export class DomJudgeCredentialsCryptoService {
 
     const cipher = crypto.createCipheriv(this.algorithm, secret, iv);
 
-    const encrypted = Buffer.concat([
-      cipher.update(value, 'utf8'),
-      cipher.final(),
-    ]);
+    const encrypted = Buffer.concat([cipher.update(value, 'utf8'), cipher.final()]);
 
     const authTag = cipher.getAuthTag();
 
-    return [
-      iv.toString('base64'),
-      authTag.toString('base64'),
-      encrypted.toString('base64'),
-    ].join(':');
+    return [iv.toString('base64'), authTag.toString('base64'), encrypted.toString('base64')].join(
+      ':',
+    );
   }
 
   decrypt(encryptedValue: string): string {
@@ -36,9 +31,7 @@ export class DomJudgeCredentialsCryptoService {
     const parts = encryptedValue.split(':');
 
     if (parts.length !== 3) {
-      throw new InternalServerErrorException(
-        'INVALID_ENCRYPTED_DOMJUDGE_CREDENTIAL_FORMAT',
-      );
+      throw new InternalServerErrorException('INVALID_ENCRYPTED_DOMJUDGE_CREDENTIAL_FORMAT');
     }
 
     const [ivBase64, authTagBase64, encryptedBase64] = parts;
@@ -51,31 +44,22 @@ export class DomJudgeCredentialsCryptoService {
 
     decipher.setAuthTag(authTag);
 
-    const decrypted = Buffer.concat([
-      decipher.update(encrypted),
-      decipher.final(),
-    ]);
+    const decrypted = Buffer.concat([decipher.update(encrypted), decipher.final()]);
 
     return decrypted.toString('utf8');
   }
 
   private getSecretKey(): Buffer {
-    const secret = this.configService.get<string>(
-      'DOMJUDGE_CREDENTIALS_SECRET',
-    );
+    const secret = this.configService.get<string>('DOMJUDGE_CREDENTIALS_SECRET');
 
     if (!secret) {
-      throw new InternalServerErrorException(
-        'DOMJUDGE_CREDENTIALS_SECRET_NOT_CONFIGURED',
-      );
+      throw new InternalServerErrorException('DOMJUDGE_CREDENTIALS_SECRET_NOT_CONFIGURED');
     }
 
     const key = Buffer.from(secret, 'utf8');
 
     if (key.length !== 32) {
-      throw new InternalServerErrorException(
-        'DOMJUDGE_CREDENTIALS_SECRET_MUST_BE_32_BYTES',
-      );
+      throw new InternalServerErrorException('DOMJUDGE_CREDENTIALS_SECRET_MUST_BE_32_BYTES');
     }
 
     return key;

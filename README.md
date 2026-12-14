@@ -1,71 +1,61 @@
-# 📸 Backend Portfolio Fotografía
+# API de Javier Fidalgo Photography
 
-Backend para el sistema web de un **portfolio personal de fotografía**, desarrollado con **TypeScript** y **MariaDB**.
+API del portfolio fotográfico de Javier Fidalgo. Gestiona las publicaciones y el panel de administración, almacena la configuración editorial y procesa los formularios de contacto.
 
-Permite gestionar el contenido del portfolio, incluyendo eventos fotográficos, fotografías, categorías y redes sociales.
+[Ver el portfolio](https://javierfidalgophoto.es) · [Repositorio del frontend](https://github.com/davidfidalgojim/photograph-portfolio-frontend)
 
-## ✨ Funcionalidades
+## Qué incluye
 
-* 📅 Gestión de eventos fotográficos
-* 📷 Gestión de fotografías
-* 🗂️ Gestión de categorías
-* 🌐 Gestión de redes sociales
-* 🗄️ Persistencia de datos con MariaDB
+- **Publicación fotográfica** con reportajes, categorías, galerías, portadas y ficha técnica.
+- **Administración** protegida por JWT y roles, con configuración de portada, contacto y «Sobre mí».
+- **Fotografías** en Cloudinary y archivos locales persistentes.
+- **Contacto** por SMTP y estadísticas de visitas, procedencia e interacciones.
 
-## 🛠️ Tecnologías
+## Tecnología
 
-* **TypeScript**
-* **Node.js**
-* **MariaDB**
+Node.js 24, TypeScript, NestJS, MariaDB y TypeORM. La API se documenta con Swagger y se despliega con Docker Compose.
 
-## Producción
-
-Consulta [DEPLOY.md](DEPLOY.md) para actualizar Docker, conservar los archivos de `public/` y aplicar las migraciones.
-
-## 🚀 Instalación
-
-Clona el repositorio:
+## Desarrollo local
 
 ```bash
-git clone <url-del-repositorio>
-cd <nombre-del-repositorio>
+npm ci
+cp .env.example .env
 ```
 
-Instala las dependencias:
+Configura `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USERNAME`, `DB_PASSWORD`, `MYSQL_ROOT_PASSWORD` y `JWT_SECRET` en `.env`. Si vas a entrar en administración, rellena también las tres variables `DEFAULT_ADMIN_*`.
 
 ```bash
-npm install
+docker compose up -d mariadb
+npm run migration:run
+npm run seed:admin
+npm run start:dev
 ```
 
-Configura las variables de entorno necesarias para la conexión con la base de datos.
+La API queda disponible en [localhost:3002/api](http://localhost:3002/api) y Swagger en [localhost:3002/api/docs](http://localhost:3002/api/docs). Para probar la administración, arranca el frontend y abre [localhost:5173/login](http://localhost:5173/login).
 
-Ejemplo:
+El seeder crea una cuenta administradora activa y verificada. Si vuelves a ejecutarlo con el mismo correo y usuario, conserva esa cuenta.
 
-```env
-DB_HOST=localhost
-DB_PORT=3306
-DB_USER=root
-DB_PASSWORD=password
-DB_NAME=portfolio
-```
+## Estructura
 
-Inicia el proyecto en modo desarrollo:
+| Ruta | Contenido |
+| --- | --- |
+| `src/events/`, `src/event-images/`, `src/categories/` | Reportajes, fotografías y organización del catálogo |
+| `src/contact-settings/`, `src/hero-photo/` | Configuración editorial y carrusel |
+| `src/contact/`, `src/mail/` | Formulario de contacto y correo |
+| `src/auth/`, `src/user/`, `src/role/` | Autenticación, cuentas y permisos |
+| `src/traffic/` | Registro y consultas de audiencia |
+| `src/migrations/` | Evolución del esquema de MariaDB |
+| `public/` | Archivos servidos por la API |
+| `scripts/`, `test/` | Preparación de entornos y comprobaciones de integración |
+
+## Comprobaciones y despliegue
 
 ```bash
-npm run dev
+npm run build
+npm test -- --runInBand
+npm run lint
 ```
 
-## 👨‍💻 Autor
+La [guía de despliegue](DEPLOY.md) explica cómo actualizar una instalación existente, aplicar las migraciones y conservar los archivos de `public/`. El correo, Cloudinary y la base de datos se configuran mediante variables de entorno. Usa `.env.example` como referencia para los nombres.
 
-Proyecto desarrollado con ❤️ por **David Fidalgo Jiménez**.
-
-## Administrador mediante el seeder
-
-Configura las variables DEFAULT_ADMIN_EMAIL, DEFAULT_ADMIN_USERNAME y DEFAULT_ADMIN_PASSWORD en el .env del backend. Configura también DB_HOST, DB_PORT, DB_NAME, DB_USERNAME, DB_PASSWORD y JWT_SECRET. Aplica las migraciones antes de crear la cuenta.
-
-```powershell
-npm.cmd run migration:run
-npm.cmd run seed:admin
-```
-
-El comando compila el backend y crea una cuenta activa, verificada y con rol admin. Volver a ejecutarlo con el mismo correo y usuario conserva la cuenta. Un conflicto con otra cuenta detiene la operación. Accede a http://localhost:5173/login.
+Desarrollo de David Fidalgo Jiménez.

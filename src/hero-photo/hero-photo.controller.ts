@@ -32,12 +32,7 @@ import { HeroPhotoService } from './hero-photo.service';
 
 const HERO_UPLOAD_DIR = join(process.cwd(), 'public', 'assets', 'hero');
 
-const ALLOWED_MIME_TYPES = [
-  'image/jpeg',
-  'image/png',
-  'image/webp',
-  'image/avif',
-];
+const ALLOWED_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/avif'];
 
 function getExtensionFromMimeType(mimeType: string): string {
   switch (mimeType) {
@@ -61,13 +56,6 @@ function getExtensionFromMimeType(mimeType: string): string {
 const heroImageUploadOptions = {
   storage: diskStorage({
     destination: (_req, _file, callback) => {
-      /*
-       * Crea:
-       *
-       * public/assets/hero
-       *
-       * si todavía no existe.
-       */
       mkdirSync(HERO_UPLOAD_DIR, {
         recursive: true,
       });
@@ -91,9 +79,7 @@ const heroImageUploadOptions = {
   fileFilter: (_req, file, callback) => {
     if (!ALLOWED_MIME_TYPES.includes(file.mimetype)) {
       return callback(
-        new BadRequestException(
-          'Only JPG, PNG, WEBP and AVIF images are allowed',
-        ),
+        new BadRequestException('Only JPG, PNG, WEBP and AVIF images are allowed'),
         false,
       );
     }
@@ -106,21 +92,11 @@ const heroImageUploadOptions = {
 export class HeroPhotoController {
   constructor(private readonly heroPhotoService: HeroPhotoService) {}
 
-  /**
-   * LANDING
-   *
-   * Devuelve solo las fotos activadas.
-   */
   @Get('public')
   findEnabled() {
     return this.heroPhotoService.findEnabled();
   }
 
-  /**
-   * ADMIN
-   *
-   * Devuelve todas las fotos.
-   */
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('admin')
   @Get()
@@ -128,11 +104,6 @@ export class HeroPhotoController {
     return this.heroPhotoService.findAll();
   }
 
-  /**
-   * IMPORTANTE:
-   *
-   * reorder va antes que :id
-   */
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('admin')
   @Patch('reorder')
@@ -145,9 +116,6 @@ export class HeroPhotoController {
     return this.heroPhotoService.reorder(body.orderedIds);
   }
 
-  /**
-   * Obtener una.
-   */
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('admin')
   @Get(':id')
@@ -158,16 +126,6 @@ export class HeroPhotoController {
     return this.heroPhotoService.findOne(id);
   }
 
-  /**
-   * Subir una nueva fotografía.
-   *
-   * multipart/form-data
-   *
-   * image    -> archivo
-   * alt      -> opcional
-   * enabled  -> opcional
-   * sortOrder -> opcional
-   */
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('admin')
   @Post()
@@ -188,27 +146,12 @@ export class HeroPhotoController {
       alt: body.alt ?? null,
 
       sortOrder:
-        body.sortOrder !== undefined
-          ? this.parseInteger(body.sortOrder, 'sortOrder')
-          : undefined,
+        body.sortOrder !== undefined ? this.parseInteger(body.sortOrder, 'sortOrder') : undefined,
 
-      enabled:
-        body.enabled !== undefined
-          ? this.parseBoolean(body.enabled, 'enabled')
-          : undefined,
+      enabled: body.enabled !== undefined ? this.parseBoolean(body.enabled, 'enabled') : undefined,
     });
   }
 
-  /**
-   * Actualizar metadata.
-   *
-   * JSON:
-   *
-   * {
-   *   "alt": "...",
-   *   "enabled": true
-   * }
-   */
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('admin')
   @Patch(':id')
@@ -226,10 +169,6 @@ export class HeroPhotoController {
     return this.heroPhotoService.update(id, body);
   }
 
-  /**
-   * Sustituir físicamente la imagen
-   * manteniendo el mismo registro.
-   */
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('admin')
   @Patch(':id/image')
@@ -249,9 +188,6 @@ export class HeroPhotoController {
     return this.heroPhotoService.replaceImage(id, file);
   }
 
-  /**
-   * Borra registro + archivo físico.
-   */
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('admin')
   @Delete(':id')
@@ -267,7 +203,7 @@ export class HeroPhotoController {
   }
 
   private async verifyImage(file: Express.Multer.File) {
-    if (!matchesImageType(await readFile(file.path),file.mimetype)) {
+    if (!matchesImageType(await readFile(file.path), file.mimetype)) {
       await unlink(file.path);
       throw new BadRequestException('El contenido de la imagen no coincide con su formato.');
     }
