@@ -1,13 +1,15 @@
 import type { Request } from 'express';
 import { PageViewDto } from './page-view.dto';
 import { TrafficAudience } from './traffic-audience.service';
-import { Controller, Get, Post, Body, Query, HttpCode, Req, UseGuards } from '@nestjs/common';
-import { IsIn, IsInt, IsUUID, Max, Min } from 'class-validator';
+import { Controller, Get, Post, Delete, Body, Query, Header, HttpCode, Req, UseGuards } from '@nestjs/common';
+import { IsIn, IsInt, IsOptional, IsString, IsUUID, Max, MaxLength, Min } from 'class-validator';
 import { DataSource } from 'typeorm';
 import { createHash } from 'node:crypto';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { TrafficAuthGuard } from './traffic-auth.guard';
+import { TrafficFilter } from './traffic-filter.service';
 
 const kinds = ['report_click', 'report_open', 'photo_view'] as const;
 type TrafficKind = (typeof kinds)[number];
@@ -18,22 +20,31 @@ class TrafficHit {
   @IsUUID('4') visitor: string;
 }
 
+class TrafficExclusion {
+  @IsOptional() @IsString() @MaxLength(45) address?: string;
+}
+
 @Controller('traffic')
 export class TrafficController {
   constructor(
     private readonly db: DataSource,
     private readonly audience: TrafficAudience,
+    private readonly filter: TrafficFilter,
   ) {}
 
   @Post('page-view')
   @HttpCode(204)
+  @UseGuards(TrafficAuthGuard)
   async pageView(@Body() view: PageViewDto, @Req() request: Request) {
+    if (await this.filter.ignores(request)) return;
     await this.audience.record(view, request);
   }
 
   @Post()
   @HttpCode(204)
-  async track(@Body() hit: TrafficHit) {
+  @UseGuards(TrafficAuthGuard)
+  async track(@Body() hit: TrafficHit, @Req() request: Request) {
+    if (await this.filter.ignores(request)) return;
     const target =
       hit.kind === 'photo_view'
         ? 'SELECT image.id FROM event_images image JOIN events event ON event.id = image.event_id WHERE image.id = ? AND event.is_published = 1'
@@ -49,6 +60,30 @@ export class TrafficController {
     );
   }
 
+  @Get('exclusions')
+  @Header('Cache-Control', 'no-store')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('admin')
+  exclusions(@Req() request: Request) {
+    return this.filter.list(request);
+  }
+
+  @Post('exclusions')
+  @Header('Cache-Control', 'no-store')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('admin')
+  exclude(@Req() request: Request, @Body() body: TrafficExclusion) {
+    return this.filter.exclude(request, body.address);
+  }
+
+  @Delete('exclusions')
+  @Header('Cache-Control', 'no-store')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('admin')
+  include(@Req() request: Request, @Body() body: TrafficExclusion) {
+    return this.filter.remove(request, body.address ?? '');
+  }
+
   @Get()
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('admin')
@@ -57,7 +92,7 @@ export class TrafficController {
     const since = new Date();
     since.setUTCDate(since.getUTCDate() - period + 1);
     const start = since.toISOString().slice(0, 10);
-    const [daily, totals, reports, photos, audience] = await Promise.all([
+    const [daily, totals, reports, photos, audience, categories] = await Promise.all([
       this.db.query(
         `
         SELECT DATE_FORMAT(day, '%Y-%m-%d') AS day, kind, SUM(hits) AS hits
@@ -98,7 +133,8 @@ export class TrafficController {
         [start],
       ),
       this.audience.summary(start),
+      this.db.query('SELECT id, name_esp AS title FROM categories'),
     ]);
-    return { start, daily, totals, reports, photos, audience };
+    return { start, daily, totals, reports, photos, audience, categories };
   }
 }

@@ -9,6 +9,7 @@ const sessionDimensions = {
   countries: 'country',
   channels: 'channel',
   sources: 'source',
+  referrers: 'referrer_host',
   devices: 'device',
   browsers: 'browser',
   systems: 'os',
@@ -21,21 +22,20 @@ export class TrafficAudience {
   constructor(private readonly db: DataSource) {}
 
   async record(view: PageViewDto, request: Request) {
-    const { bot, country, device, browser, os } = clientProfile(request);
-    if (bot) return;
+    const { country, device, browser, os } = clientProfile(request);
     const visitorId = view.visitor.toLowerCase();
     const hash = (value: string) => createHash('sha256').update(value).digest();
     const visitor = hash(visitorId);
     const session = hash(visitorId + ':' + view.session.toLowerCase());
     const page = hash(visitorId + ':' + view.view.toLowerCase());
-    const { channel, source, medium, campaign } = acquisition(view);
+    const { channel, source, medium, campaign, referrer } = acquisition(view);
 
     await this.db.transaction(async (db) => {
       await db.query(
         `
         INSERT INTO traffic_sessions
-          (id, visitor, started_at, entry_path, channel, source, medium, campaign, country, device, browser, os, language)
-        VALUES (?, ?, UTC_TIMESTAMP(3), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          (id, visitor, started_at, entry_path, channel, source, medium, campaign, country, device, browser, os, language, referrer_host)
+        VALUES (?, ?, UTC_TIMESTAMP(3), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON DUPLICATE KEY UPDATE id = id
       `,
         [
@@ -51,6 +51,7 @@ export class TrafficAudience {
           browser,
           os,
           view.language ?? '',
+          referrer,
         ],
       );
       await db.query(
@@ -64,7 +65,7 @@ export class TrafficAudience {
   }
 
   async summary(start: string) {
-    const [visits, viewing, daily, pages, hours, campaigns, dimensions] = await Promise.all([
+    const [visits, viewing, daily, pages, hours, campaigns, origins, dimensions] = await Promise.all([
       this.db.query(
         `
         SELECT COUNT(*) AS sessions, COUNT(DISTINCT session.visitor) AS visitors,
@@ -119,13 +120,22 @@ export class TrafficAudience {
       `,
         [start],
       ),
+      this.db.query(
+        `
+        SELECT country, channel, source, entry_path AS path, COUNT(*) AS count
+        FROM traffic_sessions WHERE started_at >= ?
+        GROUP BY country, channel, source, entry_path
+        ORDER BY count DESC, country, channel, source, path LIMIT 20
+      `,
+        [start],
+      ),
       Promise.all(
         Object.entries(sessionDimensions).map(async ([name, column]) => [
           name,
           await this.db.query(
             `
           SELECT \`${column}\` AS label, COUNT(*) AS count, COUNT(DISTINCT visitor) AS visitors
-          FROM traffic_sessions WHERE started_at >= ?
+          FROM traffic_sessions WHERE started_at >= ? AND \`${column}\` IS NOT NULL
           GROUP BY \`${column}\` ORDER BY count DESC, label LIMIT 20
         `,
             [start],
@@ -140,6 +150,7 @@ export class TrafficAudience {
       pages,
       hours,
       campaigns,
+      origins,
       ...Object.fromEntries(dimensions),
     };
   }

@@ -1,6 +1,7 @@
 import type { Request } from 'express';
 import { lookup } from 'geoip-country';
 import type { PageViewDto } from './page-view.dto';
+import { trafficClientAddress } from './traffic-filter.service';
 
 function tag(value?: string) {
   const clean = value?.trim().toLowerCase() ?? '';
@@ -10,26 +11,28 @@ function tag(value?: string) {
 export function acquisition(view: PageViewDto) {
   const medium = tag(view.medium);
   const campaign = tag(view.campaign);
-  const host = view.referrer?.toLowerCase().replace(/^www\./, '') ?? '';
+  const referrer = view.referrer?.toLowerCase().replace(/\.$/, '').replace(/^www\./, '') ?? '';
+  const host = referrer.replace(/^(?:m|l|lm)\.(?=facebook\.com$|instagram\.com$|tiktok\.com$)/, '');
   const source = tag(view.source) || host;
-  const social =
-    /(^|[. ])(facebook|instagram|tiktok|linkedin|youtube|pinterest|threads|twitter)([. ]|$)|^(x\.com|t\.co|lnkd\.in|youtu\.be)$/;
-  const search = /^(google\.|bing\.|duckduckgo\.|search\.yahoo\.|ecosia\.|baidu\.|yandex\.)/;
+  const social = /^(?:(?:[a-z0-9-]+\.)*(?:facebook\.com|instagram\.com|tiktok\.com|linkedin\.com|youtube\.com|pinterest\.com|threads\.net|twitter\.com|x\.com)|facebook|instagram|tiktok|linkedin|youtube|pinterest|threads|twitter|reddit(?:\.com)?|t\.co|lnkd\.in|youtu\.be)$/;
+  const search = /^(?:google\.(?:com|[a-z]{2}|co\.[a-z]{2}|com\.[a-z]{2})|bing\.com|duckduckgo\.com|(?:[a-z]{2}\.)?search\.yahoo\.com|search\.brave\.com|ecosia\.org|(?:www\.)?baidu\.com|yandex\.(?:ru|com))$/;
 
   let channel = 'direct';
   if (/^(cpc|ppc|paid|paid[ _-].+|display|retargeting|cpm|sem)$/.test(medium)) channel = 'paid';
   else if (/^(email|e-mail|newsletter)$/.test(medium)) channel = 'email';
-  else if (/^(social|social[ _-].+)$/.test(medium) || social.test(source)) channel = 'social';
-  else if (medium === 'organic' || search.test(host)) channel = 'organic';
-  else if (view.source || campaign || medium) channel = 'campaign';
+  else if (/^(social|social[ _-].+)$/.test(medium)) channel = 'social';
+  else if (medium === 'organic') channel = 'organic';
+  else if (medium === 'referral') channel = 'referral';
+  else if (social.test(source)) channel = 'social';
+  else if (search.test(host)) channel = 'organic';
+  else if (tag(view.source) || campaign || medium) channel = 'campaign';
   else if (host) channel = 'referral';
 
-  return { channel, source, medium, campaign };
+  return { channel, source, medium, campaign, referrer };
 }
 
 export function clientProfile(request: Request) {
   const agent = (request.get('user-agent') ?? '').slice(0, 512);
-  const bot = /bot|crawler|spider|slurp|preview|headless|curl\//i.test(agent);
   const device = /iPad|Tablet|Android(?!.*Mobile)/i.test(agent)
     ? 'tableta'
     : /Mobile|iPhone|Android/i.test(agent)
@@ -61,7 +64,7 @@ export function clientProfile(request: Request) {
             : /Linux/i.test(agent)
               ? 'Linux'
               : 'Otro';
-  const address = request.ip?.replace(/^::ffff:/i, '');
+  const address = trafficClientAddress(request);
   const country = address ? (lookup(address)?.country ?? '') : '';
-  return { bot, device, browser, os, country };
+  return { device, browser, os, country };
 }
