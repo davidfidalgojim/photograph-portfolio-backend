@@ -11,6 +11,22 @@ La actualización conserva las dos migraciones que ya existen en producción. La
 - Conserva las credenciales de MariaDB, las claves JWT y la configuración actual de Cloudinary y correo. En producción, el formulario de contacto requiere `SMTP_HOST`, `SMTP_USER` y `SMTP_PASSWORD` para arrancar, y `SMTP_FROM` para enviar. El destinatario es el correo guardado en Contacto y redes. Si ese campo está vacío, el servidor usa `CONTACT_EMAIL`. El correo de cuentas usa las variables `MAIL_*`.
 - Docker carga el `.env` del backend e inyecta el host y puerto internos de MariaDB. El backend usa `RUN_MIGRATIONS=true` por defecto en producción. Puedes configurar `false` cuando apliques las migraciones explícitamente mediante la CLI. El arranque y la CLI comparten la misma lista y configuración de base de datos.
 
+## IP pública, países y tráfico interno
+
+La migración `TrafficAttribution1797500000000` añade la lista de exclusiones y la procedencia de las nuevas sesiones. Las visitas anteriores siguen visibles con los datos que tenían.
+
+1. Identifica el contenedor que recibe las conexiones públicas y reenvía las peticiones de la API. Si comparte la red Docker de producción con la API, sus direcciones se pueden consultar en el servidor.
+
+   ```bash
+   docker network inspect web-proxy --format '{{range .Containers}}{{println .Name .IPv4Address .IPv6Address}}{{end}}'
+   ```
+
+2. Pon en el `.env` del backend la dirección interna del proxy autorizado en `ANALYTICS_TRUSTED_PROXIES`. Usa su IP exacta o un rango dedicado a proxies controlados. Si se recrea el proxy con otra IP, actualiza el valor o pídele a Docker una dirección estable. Para acceso directo a la API, deja la variable vacía.
+3. En el primer Nginx que recibe una conexión directa del público, establece `proxy_set_header X-Forwarded-For $remote_addr;` en la ubicación de la API para sobrescribir cabeceras enviadas por el cliente. Si hay un CDN u otro proxy delante, configura primero la IP real según ese proveedor y limita la confianza a los saltos controlados. [Express detrás de proxies](https://expressjs.com/guide/behind-proxies/).
+4. Recrea el backend al desplegar para cargar el `.env` y la migración. En **Estadísticas → Excluir tráfico interno**, comprueba que la IP detectada corresponda a la conexión pública. Desde ahí se puede excluir esa IP y añadir o retirar otras. Las coincidencias son por IP exacta y afectan a todas las personas que salen a internet desde esa IP. La geolocalización se realiza localmente. Solo se guardan las IP que un administrador añade a la lista, además del país estimado de cada nueva visita.
+
+Los navegadores y aplicaciones pueden omitir el referente. Usa enlaces con `utm_source`, `utm_medium` y `utm_campaign` en campañas cuyos enlaces controles. [Política de referentes del navegador](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Referrer-Policy).
+
 ## Actualización de una instalación existente
 
 Ejecuta estos pasos en el servidor desde los directorios habituales, con los mismos nombres de proyecto y los `.env` actuales. El ejemplo usa `/srv/javier-portfolio/public` como carpeta persistente del backend.

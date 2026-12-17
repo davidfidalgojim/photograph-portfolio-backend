@@ -2,6 +2,7 @@ import type { DataSourceOptions } from 'typeorm';
 import { InitialMigration1788198281282 } from './migrations/1788198281282-initial-migration';
 import { EquipmentTableCreated1789942602776 } from './migrations/1789942602776-equipment-table-created';
 import { PortfolioEditorialAndAnalytics1796000005000 } from './migrations/1796000005000-portfolio-editorial-and-analytics';
+import { TrafficAttribution1797500000000 } from './migrations/1797500000000-traffic-attribution';
 
 type ReadEnv = (key: string) => string | undefined;
 
@@ -27,6 +28,7 @@ export function databaseOptions(read: ReadEnv): DataSourceOptions {
       InitialMigration1788198281282,
       EquipmentTableCreated1789942602776,
       PortfolioEditorialAndAnalytics1796000005000,
+      TrafficAttribution1797500000000,
     ],
   };
 }
